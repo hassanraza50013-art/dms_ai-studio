@@ -1,0 +1,8 @@
+{
+  "name": "Visionary Command – Enterprise ERP",
+  "description": "High-fidelity distribution & logistics architecture with Human Resources, RBAC, Finance, and Advanced Business Intelligence reporting.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": []
+}
