@@ -10,7 +10,8 @@ const brandModelSchema = z.object({
   models: z.array(z.object({
     id: z.number().optional(),
     name: z.string().min(1, 'Model name is required'),
-    description: z.string().max(300).optional(),
+    slug: z.string().min(1, 'Slug is required'),
+    series: z.string().optional().nullable(),
     is_active: z.boolean().default(true),
   })).min(1, 'At least one model is required'),
 });
@@ -26,11 +27,11 @@ interface BrandModelFormProps {
 }
 
 export function BrandModelForm({ isOpen, onClose, initialData, onSubmit, brands }: BrandModelFormProps) {
-  const { register, control, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<BrandModelFormValues>({
+  const { register, control, handleSubmit, reset, watch, setValue, formState: { errors, isSubmitting } } = useForm<BrandModelFormValues>({
     resolver: zodResolver(brandModelSchema) as any,
     defaultValues: initialData 
-      ? { brand_id: String(initialData.brand_id), models: [initialData] } 
-      : { brand_id: '', models: [{ name: '', description: '', is_active: true }] }
+      ? { brand_id: String(initialData.brand_id), models: [{ id: initialData.id, name: initialData.name, slug: initialData.slug || '', series: initialData.series || '', is_active: initialData.is_active !== false }] } 
+      : { brand_id: '', models: [{ name: '', slug: '', series: '', is_active: true }] }
   });
 
   const { fields, append, remove } = useFieldArray({
@@ -38,11 +39,27 @@ export function BrandModelForm({ isOpen, onClose, initialData, onSubmit, brands 
     name: "models"
   });
 
+  const watchModels = watch('models');
+
+  React.useEffect(() => {
+    const subscription = watch((value, { name, type }) => {
+      if (type === 'change' && name?.startsWith('models.') && name?.endsWith('.name')) {
+        const index = parseInt(name.split('.')[1]);
+        const nameValue = value.models?.[index]?.name;
+        if (nameValue) {
+          const generatedSlug = nameValue.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+          setValue(`models.${index}.slug`, generatedSlug, { shouldValidate: true });
+        }
+      }
+    });
+    return () => subscription.unsubscribe();
+  }, [watch, setValue]);
+
   React.useEffect(() => {
     if (isOpen) {
       reset(initialData 
-        ? { brand_id: String(initialData.brand_id), models: [initialData] } 
-        : { brand_id: '', models: [{ name: '', description: '', is_active: true }] }
+        ? { brand_id: String(initialData.brand_id), models: [{ id: initialData.id, name: initialData.name, slug: initialData.slug || '', series: initialData.series || '', is_active: initialData.is_active !== false }] } 
+        : { brand_id: '', models: [{ name: '', slug: '', series: '', is_active: true }] }
       );
     }
   }, [isOpen, initialData, reset]);
@@ -62,7 +79,7 @@ export function BrandModelForm({ isOpen, onClose, initialData, onSubmit, brands 
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            className="relative bg-white dark:bg-slate-900 w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl shadow-2xl flex flex-col"
+            className="relative bg-white dark:bg-slate-900 w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl shadow-2xl flex flex-col"
           >
             <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/50 sticky top-0 z-10">
               <h3 className="text-lg font-bold">
@@ -94,7 +111,7 @@ export function BrandModelForm({ isOpen, onClose, initialData, onSubmit, brands 
                   {!initialData && (
                     <button
                       type="button"
-                      onClick={() => append({ name: '', description: '', is_active: true })}
+                      onClick={() => append({ name: '', slug: '', is_active: true })}
                       className="text-xs font-bold text-primary flex items-center gap-1 hover:text-primary/80 transition-colors"
                     >
                       <Plus size={14} /> Add Row
@@ -120,18 +137,31 @@ export function BrandModelForm({ isOpen, onClose, initialData, onSubmit, brands 
                       </div>
 
                       <div className="flex-1 space-y-1.5">
+                        <label className="sr-only">Slug</label>
                         <input 
-                          {...register(`models.${index}.description` as const)} 
-                          placeholder="Short description..." 
+                          {...register(`models.${index}.slug` as const)} 
+                          placeholder="e.g. galaxy-s23" 
+                          className="w-full px-4 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl outline-none focus:ring-2 focus:ring-primary/20 text-sm" 
+                        />
+                        {errors.models?.[index]?.slug && (
+                          <p className="text-[10px] text-danger font-bold mt-1">{errors.models[index]?.slug?.message}</p>
+                        )}
+                      </div>
+
+                      <div className="flex-1 space-y-1.5">
+                        <label className="sr-only">Series</label>
+                        <input 
+                          {...register(`models.${index}.series` as const)} 
+                          placeholder="e.g. S Series" 
                           className="w-full px-4 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl outline-none focus:ring-2 focus:ring-primary/20 text-sm" 
                         />
                       </div>
 
-                      <div className="flex items-center gap-3 pt-2">
-                        <label className="relative inline-flex items-center cursor-pointer" title="Active Status">
-                          <input type="checkbox" {...register(`models.${index}.is_active` as const)} className="sr-only peer" />
-                          <div className="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary"></div>
-                        </label>
+                      <div className="flex items-center gap-2 pt-2">
+                         <label className="relative inline-flex items-center cursor-pointer mr-2" title="Is Active">
+                           <input type="checkbox" {...register(`models.${index}.is_active` as const)} className="sr-only peer" />
+                           <div className="w-8 h-4 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-primary"></div>
+                         </label>
 
                         {!initialData && fields.length > 1 && (
                           <button
@@ -153,7 +183,7 @@ export function BrandModelForm({ isOpen, onClose, initialData, onSubmit, brands 
                 <div className="pt-2">
                   <button
                     type="button"
-                    onClick={() => append({ name: '', description: '', is_active: true })}
+                    onClick={() => append({ name: '', slug: '', is_active: true })}
                     className="flex items-center justify-center gap-2 w-full py-3 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-xl text-sm font-bold text-slate-500 hover:text-primary hover:border-primary hover:bg-primary/5 transition-all"
                   >
                     <Plus size={16} /> Add Another Model

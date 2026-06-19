@@ -1,0 +1,104 @@
+src/components/modules/inventory/BrandModelForm.tsx:166:                        {!initialData && fields.length > 1 && (
+src/components/modules/inventory/VariationValueForm.tsx:144:                        {!initialData && fields.length > 1 && (
+src/components/modules/inventory/ProductForm.tsx:88:    if (e.target.files && e.target.files.length > 0) {
+src/components/modules/inventory/ProductForm.tsx:405:                    {variations.length > 0 && (
+src/components/modules/inventory/ProductForm.tsx:428:                        {selectedVariations.length > 0 && (
+src/components/modules/logistics/StockAdjustmentForm.tsx:258:                      {!isReadOnly && fields.length > 1 && (
+src/components/modules/logistics/StockTransferForm.tsx:269:                      {!isReadOnly && fields.length > 1 && (
+src/components/tables/DataTable.tsx:81:          {Object.keys(rowSelection).length > 0 && bulkActions && (
+src/components/tables/DataTable.tsx:138:              ) : table.getRowModel().rows.length === 0 ? (
+src/components/tables/DataTable.tsx:140:                  <td colSpan={columns.length + (enableSelection ? 1 : 0)} className="px-6 py-12 text-center text-slate-400 italic font-medium">
+src/components/tables/DataTable.tsx:177:                table.getFilteredRowModel().rows.length
+src/components/tables/DataTable.tsx:179:              / {table.getFilteredRowModel().rows.length} total
+src/components/shared/ImportWizard.tsx:172:                        <p className="text-[10px] text-slate-500 uppercase font-bold">{(file?.size || 0 / 1024 / 1024).toFixed(2)} MB • {data.length} Rows</p>
+src/components/shared/ImportWizard.tsx:184:                            {data.length > 0 && Object.keys(data[0]).slice(0, 4).map(k => (
+src/components/shared/ImportWizard.tsx:204:                    {data.length > 5 && <p className="text-[10px] text-center text-slate-400 italic">Showing first 5 rows only</p>}
+src/components/shared/ImportWizard.tsx:216:                    We've successfully processed and imported all <strong>{data.length}</strong> records into the {title} module.
+src/components/layout/ModuleDropdown.tsx:36:      if (module?.subModules && module.subModules.length > 0) {
+src/components/layout/ContextSelector.tsx:20:    if (user?.active_assignments && user.active_assignments.length > 0) {
+src/components/layout/ContextSelector.tsx:36:  if (!user?.active_assignments || user.active_assignments.length === 0) {
+src/components/layout/ContextSelector.tsx:40:  const assignments = fetchedAssignments.length > 0 
+src/pages/business-contacts/SuppliersPage.tsx:89:      toast.success(`${selectedRows.length} suppliers removed`);
+src/pages/business-contacts/SuppliersPage.tsx:149:      toast.success(`${data.length} suppliers imported`);
+src/pages/business-contacts/SuppliersPage.tsx:280:          { label: 'Total Vendors', val: suppliers.length.toString(), icon: Building2, color: 'text-blue-500' },
+src/pages/business-contacts/SuppliersPage.tsx:281:          { label: 'Active Partners', val: suppliers.filter(s => s.is_active).length.toString(), icon: UserCheck, color: 'text-emerald-500' },
+src/pages/business-contacts/SuppliersPage.tsx:330:              Delete Selected ({selectedRows.length})
+src/pages/business-contacts/SuppliersPage.tsx:366:        message={`Are you sure you want to remove ${selectedRows.length} selected suppliers? This action cannot be undone.`}
+src/pages/business-contacts/PartnerCategoriesPage.tsx:86:      toast.success(`${selectedRows.length} categories removed`);
+src/pages/business-contacts/PartnerCategoriesPage.tsx:100:      toast.success(`${data.length} categories imported`);
+src/pages/business-contacts/PartnerCategoriesPage.tsx:235:    const matchesType = typeFilter.length > 0 ? typeFilter.includes(c.type) : true;
+src/pages/business-contacts/PartnerCategoriesPage.tsx:315:              Delete Selected ({selectedRows.length})
+src/pages/business-contacts/PartnerCategoriesPage.tsx:351:        message={`Are you sure you want to remove ${selectedRows.length} selected segments? Partners associated with these will be orphaned.`}
+src/pages/business-contacts/CustomersPage.tsx:99:      toast.success(`${selectedRows.length} customers removed`);
+src/pages/business-contacts/CustomersPage.tsx:159:      toast.success(`${data.length} customers imported`);
+src/pages/business-contacts/CustomersPage.tsx:260:    const matchesCategory = categoryFilter.length > 0 ? categoryFilter.includes(c.category_name) : true;
+src/pages/business-contacts/CustomersPage.tsx:296:          { label: 'Active Asset Base', val: customers.length.toString(), icon: UserCheck, color: 'text-secondary' },
+src/pages/business-contacts/CustomersPage.tsx:376:              Delete Selected ({selectedRows.length})
+src/pages/business-contacts/CustomersPage.tsx:413:        message={`Are you sure you want to remove ${selectedRows.length} selected customers? This action cannot be undone.`}
+src/pages/core/WarehousesPage.tsx:73:      toast.success(`${selectedRows.length} warehouses removed`);
+src/pages/core/WarehousesPage.tsx:107:    const matchesBranch = branchFilter.length > 0 ? branchFilter.includes(String(w.branch_id)) : true;
+src/pages/core/WarehousesPage.tsx:318:            <div className="text-2xl font-black">{warehouses.length}</div>
+src/pages/core/WarehousesPage.tsx:354:              Delete Selected ({selectedRows.length})
+src/pages/core/WarehousesPage.tsx:391:        message={`Are you sure you want to remove ${selectedRows.length} selected warehouses? Ensure all stock has been reconciled.`}
+src/pages/core/TaxesPage.tsx:83:      toast.success(`${selectedRows.length} tax protocols deprecated`);
+src/pages/core/TaxesPage.tsx:115:    const matchesType = typeFilter.length > 0 ? typeFilter.includes(t.type) : true;
+src/pages/core/TaxesPage.tsx:319:              Delete Selected ({selectedRows.length})
+src/pages/core/TaxesPage.tsx:355:        message={`Are you sure you want to remove ${selectedRows.length} selected tax rates? This may affect your business compliance.`}
+src/pages/core/OutletsPage.tsx:85:      toast.success(`${selectedRows.length} outlets decommissioned`);
+src/pages/core/OutletsPage.tsx:118:    const matchesType = typeFilter.length > 0 ? typeFilter.includes(o.type) : true;
+src/pages/core/OutletsPage.tsx:316:              Delete Selected ({selectedRows.length})
+src/pages/core/OutletsPage.tsx:352:        message={`Are you sure you want to suspend ${selectedRows.length} selected outlets? Sales and inventory activities will be restricted.`}
+src/pages/core/FinancialYearsPage.tsx:78:      toast.success(`${selectedRows.length} fiscal periods deprecated`);
+src/pages/core/FinancialYearsPage.tsx:156:    const matchesStatus = statusFilter.length > 0 ? statusFilter.includes(y.status) : true;
+src/pages/core/FinancialYearsPage.tsx:299:              Delete Selected ({selectedRows.length})
+src/pages/core/FinancialYearsPage.tsx:335:        message={`Are you sure you want to archive ${selectedRows.length} selected fiscal periods?`}
+src/pages/core/BranchesPage.tsx:76:      toast.success(`${selectedRows.length} branches removed`);
+src/pages/core/BranchesPage.tsx:109:    if (orgFilter.length > 0) {
+src/pages/core/BranchesPage.tsx:312:              Delete Selected ({selectedRows.length})
+src/pages/core/BranchesPage.tsx:349:        message={`Are you sure you want to remove ${selectedRows.length} selected branches? This action cannot be undone.`}
+src/pages/core/OrganizationsPage.tsx:72:      toast.success(`${selectedRows.length} organizations deregistered`);
+src/pages/core/OrganizationsPage.tsx:304:              Delete Selected ({selectedRows.length})
+src/pages/core/OrganizationsPage.tsx:340:        message={`Are you sure you want to remove ${selectedRows.length} selected organizations? Associated locations will become inactive.`}
+src/pages/distribution/SalesOrdersPage.tsx:89:      toast.success(`${selectedRows.length} sales orders cancelled`);
+src/pages/distribution/SalesOrdersPage.tsx:275:            Cancel Selected ({selectedRows.length})
+src/pages/distribution/SalesOrdersPage.tsx:303:        message={`Are you sure you want to void ${selectedRows.length} sales orders? This will reverse their financial impacts and return items to inventory.`}
+src/pages/inventory/VariationsPage.tsx:78:       toast.success(`${selectedRows.length} attributes removed`);
+src/pages/inventory/VariationsPage.tsx:198:            <div className="text-2xl font-black font-mono">{variations.length}</div>
+src/pages/inventory/VariationsPage.tsx:208:            <div className="text-2xl font-black font-mono">{variations.reduce((acc, curr) => acc + curr.values.length, 0)}</div>
+src/pages/inventory/VariationsPage.tsx:225:            Delete Selected ({selectedRows.length})
+src/pages/inventory/VariationsPage.tsx:252:        message={`Are you sure you want to remove ${selectedRows.length} attribute groups? Combinations relying on these attributes will be invalidated.`}
+src/pages/inventory/VariationValuesPage.tsx:91:      toast.success(`${selectedRows.length} variation values removed`);
+src/pages/inventory/VariationValuesPage.tsx:210:            Delete Selected ({selectedRows.length})
+src/pages/inventory/VariationValuesPage.tsx:238:        message={`Are you sure you want to remove ${selectedRows.length} selected values?`}
+src/pages/inventory/UnitsPage.tsx:78:      toast.success(`${selectedRows.length} units removed from catalog`);
+src/pages/inventory/UnitsPage.tsx:219:            Delete Selected ({selectedRows.length})
+src/pages/inventory/UnitsPage.tsx:246:        message={`Are you sure you want to remove ${selectedRows.length} selected units? Make sure they are not actively tracking metrics.`}
+src/pages/inventory/CategoriesPage.tsx:87:       toast.success(`${selectedRows.length} categories deleted successfully`);
+src/pages/inventory/CategoriesPage.tsx:249:            Delete Selected ({selectedRows.length})
+src/pages/inventory/CategoriesPage.tsx:277:        message={`Are you sure you want to delete ${selectedRows.length} selected categories? This action cannot be undone.`}
+src/pages/inventory/BrandModelsPage.tsx:100:       toast.success(`${selectedRows.length} brand models removed from catalog`);
+src/pages/inventory/BrandModelsPage.tsx:223:            Delete Selected ({selectedRows.length})
+src/pages/inventory/BrandModelsPage.tsx:251:        message={`Are you sure you want to remove ${selectedRows.length} selected brand models? Products associated with them will lose their classification.`}
+src/pages/inventory/ProductsPage.tsx:158:      toast.success(`${selectedRows.length} items removed from catalog`);
+src/pages/inventory/ProductsPage.tsx:205:                {row.original.images && row.original.images.length > 0 ? (
+src/pages/inventory/ProductsPage.tsx:221:            {row.original.variations && row.original.variations.length > 0 && (
+src/pages/inventory/ProductsPage.tsx:223:                <span className="text-[9px] font-bold text-slate-400 border border-slate-200 dark:border-slate-800 rounded px-1.5 py-0.5">{row.original.variations.length} Variations</span>
+src/pages/inventory/ProductsPage.tsx:306:    const matchesCategory = categoryFilter.length > 0 ? categoryFilter.includes(p.category_name) : true;
+src/pages/inventory/ProductsPage.tsx:346:          { label: 'Marketable Assets', val: products.length, icon: Package, change: '+4', color: 'text-blue-500' },
+src/pages/inventory/ProductsPage.tsx:347:          { label: 'Shortfall Assets', val: products.filter(p => p.stock_quantity <= p.min_stock_level).length, icon: Layers, change: 'Critical', color: 'text-rose-500' },
+src/pages/inventory/ProductsPage.tsx:428:              Delete Selected ({selectedRows.length})
+src/pages/inventory/ProductsPage.tsx:467:        message={`Are you sure you want to remove ${selectedRows.length} selected items from the catalog? This action cannot be undone.`}
+src/pages/logistics/StockTransfersPage.tsx:94:    const payload = { ...data, items_count: data.items?.length || 0 };
+src/pages/logistics/StockAdjustmentsPage.tsx:95:      items_count: data.items?.length || 0,
+src/pages/hr/PayrollPage.tsx:106:  const processedCount = data.filter(r => r.status === 'PAID').length;
+src/pages/hr/PayrollPage.tsx:107:  const processedPercent = data.length ? Math.round((processedCount / data.length) * 100) : 0;
+src/pages/hr/PayrollPage.tsx:198:               <div className="text-4xl font-black text-slate-900 dark:text-white mb-1">{data.length}</div>
+src/pages/rbac/PermissionsPage.tsx:113:            Total System Entry Points: {permissions.length}
+src/pages/rbac/UsersPage.tsx:72:      toast.success(`${selectedRows.length} users removed`);
+src/pages/rbac/UsersPage.tsx:289:              Revoke Selected ({selectedRows.length})
+src/pages/rbac/UsersPage.tsx:320:        message={`Are you sure you want to completely revoke access for ${selectedRows.length} users? They will immediately be logged out of active sessions.`}
+src/lib/axiosInstance.ts:36:    if (parts.length === 1) {
+src/lib/axiosInstance.ts:38:    } else if (parts.length === 2) {
+src/lib/axiosInstance.ts:41:    } else if (parts.length === 3) {
+src/lib/axiosInstance.ts:43:    } else if (parts.length === 4) {
+src/lib/axiosInstance.ts:74:          responseData = { success: true, data: db, meta: { total: db.length }, errors: null };

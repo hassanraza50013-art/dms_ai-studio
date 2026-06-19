@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import api from '../../lib/axiosInstance';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { DataTable } from '../../components/tables/DataTable';
 import { ConfirmModal } from '../../components/ui/ConfirmModal';
 import { Edit2, Trash2, Plus, ArrowDownRight, User, Package, DollarSign, Clock, CheckCircle2, AlertTriangle, Boxes, Eye } from 'lucide-react';
 import { ColumnDef } from '@tanstack/react-table';
 import toast from 'react-hot-toast';
+import { SalesReturnForm } from '../../components/modules/distribution/SalesReturnForm';
 
 interface SalesReturn {
   id: number;
@@ -17,19 +19,30 @@ interface SalesReturn {
   status: 'PENDING_AUTH' | 'ITEMS_RECEIVED' | 'CREDITED' | 'REJECTED';
 }
 
-const DUMMY_RETURNS: SalesReturn[] = [
-  { id: 1, return_number: 'SR-24-001', invoice_reference: 'INV-2024-001', customer: 'Metro Wholesale', date: '2024-05-24', items_count: 3, credit_value: 120, status: 'CREDITED' },
-  { id: 2, return_number: 'SR-24-002', invoice_reference: 'INV-2024-022', customer: 'Urban Mart', date: '2024-05-26', items_count: 12, credit_value: 850, status: 'PENDING_AUTH' },
-];
-
-import { SalesReturnForm } from '../../components/modules/distribution/SalesReturnForm';
-
 export default function SalesReturnsPage() {
-  const [returns, setReturns] = useState<SalesReturn[]>(DUMMY_RETURNS);
+  const [returns, setReturns] = useState<SalesReturn[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isReadOnly, setIsReadOnly] = useState(false);
   const [selectedReturn, setSelectedReturn] = useState<SalesReturn | undefined>(undefined);
+
+  const fetchReturns = async () => {
+    setIsLoading(true);
+    try {
+      const response = await api.get('/credit-notes');
+      setReturns(response.data.data || response.data);
+    } catch (error) {
+       console.error('Failed to fetch sales returns:', error);
+       toast.error('Failed to load sales returns');
+    } finally {
+       setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchReturns();
+  }, []);
 
   const handleCreate = () => {
     setSelectedReturn(undefined);
@@ -54,25 +67,35 @@ export default function SalesReturnsPage() {
     setIsDeleteOpen(true);
   };
 
-  const confirmDelete = () => {
-    setReturns(prev => prev.filter(r => r.id !== selectedReturn?.id));
-    toast.success('Return manifest discarded. Stock reservation released.');
-    setIsDeleteOpen(false);
+  const confirmDelete = async () => {
+    if (!selectedReturn) return;
+    try {
+      await api.delete(`/credit-notes/${selectedReturn.id}`);
+      toast.success('Return manifest discarded. Stock reservation released.');
+      fetchReturns();
+    } catch (error) {
+      console.error('Delete return failed:', error);
+      toast.error('Failed to discard return manifest');
+    } finally {
+      setIsDeleteOpen(false);
+    }
   };
   
-  const handleFormSubmit = (data: any) => {
-    if (selectedReturn) {
-      setReturns(prev => prev.map(r => r.id === selectedReturn.id ? { ...r, ...data } : r));
-      toast.success('Sales return updated');
-    } else {
-      const newReturn = {
-        ...data,
-        id: Math.max(0, ...returns.map(r => r.id)) + 1
-      };
-      setReturns(prev => [newReturn, ...prev]);
-      toast.success('New sales return created');
+  const handleFormSubmit = async (data: any) => {
+    try {
+      if (selectedReturn) {
+        await api.put(`/credit-notes/${selectedReturn.id}`, data);
+        toast.success('Sales return updated');
+      } else {
+        await api.post('/credit-notes', data);
+        toast.success('New sales return created');
+      }
+      fetchReturns();
+      setIsFormOpen(false);
+    } catch (error) {
+       
+       toast.error('Failed to save sales return');
     }
-    setIsFormOpen(false);
   };
 
   const columns: ColumnDef<SalesReturn>[] = [
@@ -110,7 +133,7 @@ export default function SalesReturnsPage() {
             <Boxes size={12} /> {row.original.items_count} SKUs
           </div>
           <div className="flex items-center gap-0.5 font-bold text-red-500 text-[10px]">
-             <DollarSign size={10} /> {row.original.credit_value.toLocaleString()} Debit Note
+             <DollarSign size={10} /> {row.original.credit_value?.toLocaleString()} Debit Note
           </div>
         </div>
       ),

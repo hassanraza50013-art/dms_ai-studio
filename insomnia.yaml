@@ -1,0 +1,2223 @@
+type: collection.insomnia.rest/5.0
+schema_version: "5.1"
+name: Distrubution Management System
+meta:
+  id: wrk_08784f4b698e466ab71b3dba08110e8f
+  created: 1775540621597
+  modified: 1775540621597
+  description: ""
+collection:
+  - name: Inventory
+    meta:
+      id: fld_7ca1992c4b0842dcb69c037b972971cd
+      created: 1709729808120
+      modified: 1778148008929
+      sortKey: -1714486211312.6406
+      description: ""
+    children:
+      - name: Category
+        meta:
+          id: fld_341143a1492044b990f6ac2843a6fb17
+          created: 1702016499927
+          modified: 1775562934956
+          sortKey: -1707801481271.75
+          description: ""
+        children:
+          - url: "{{ _.url }}categories/1"
+            name: Index
+            meta:
+              id: req_00966f16fa3140ee8875e36a87c2e6f1
+              created: 1702016503645
+              modified: 1776662351853
+              isPrivate: false
+              description: Category is completed from all perspective. Many to many
+                relationship is created between category and product. There is
+                also recursive relationship between category,
+                sub-category,sub-sub-category and so on... On demand by frontend
+                developer, only parent child relationship is activated. Grand
+                parent child relationship is commented out not to incorporate in
+                the system. Option is provided to select multiple products to
+                create their relationship.
+              sortKey: -1702016531466
+            method: GET
+            headers:
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Content-Type
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _.url }}categories/1"
+            name: Show
+            meta:
+              id: req_5db1a58378024e7aadfc12685c6defe3
+              created: 1702016519470
+              modified: 1775563228415
+              isPrivate: false
+              description: ""
+              sortKey: -1702016531114
+            method: GET
+            headers:
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Content-Type
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _.url }}categories/3"
+            name: Delete
+            meta:
+              id: req_472bd7bed49941afa80cbdb7c5620bfa
+              created: 1702016530658
+              modified: 1764931181158
+              isPrivate: false
+              description: ""
+              sortKey: -1702016530658
+            method: DELETE
+            headers:
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Content-Type
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _.url }}categories"
+            name: Store
+            meta:
+              id: req_7d9dfb6a0abd4e7e8bf889742f2b857b
+              created: 1702016531266
+              modified: 1770198322463
+              isPrivate: false
+              description: ""
+              sortKey: -1702016531266
+            method: POST
+            body:
+              mimeType: application/json
+              text: |
+                {
+                  "parent_id": null,
+                  "name": "Mes's Shirts",
+                  "slug": "mens-shirts",
+                  "description": "Formal and casual shirts",
+                  "is_active": true
+                }
+            headers:
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Content-Type
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _.url }}categories/1"
+            name: Update
+            meta:
+              id: req_40ee2161952d48b0a42c3f1e2ea19423
+              created: 1702017728004
+              modified: 1764931118470
+              isPrivate: false
+              description: ""
+              sortKey: -1702016530962
+            method: PUT
+            body:
+              mimeType: application/json
+              text: |
+                {
+                  "name": "Men's Casual Shirts",
+                  "slug": "mens-casual-shirts",
+                  "description": "T-shirts and casual shirts",
+                  "is_active": false
+                }
+            headers:
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Content-Type
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+      - name: Brand
+        meta:
+          id: fld_254163e7dd3e48df96e5549714788622
+          created: 1702019950192
+          modified: 1765949619721
+          sortKey: -1707801481171.75
+          description: ""
+        children:
+          - url: "{{ _.url }}brands"
+            name: Index
+            meta:
+              id: req_df0409bd20854c6cbd2a23f8d0c3bebb
+              created: 1702019950205
+              modified: 1776150816553
+              isPrivate: false
+              description: ""
+              sortKey: -1702016531366
+            method: GET
+            headers:
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Content-Type
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _.url }}brands/1"
+            name: Show
+            meta:
+              id: req_9e489cf1291e43d3b9e87a0323eabd37
+              created: 1702019950220
+              modified: 1775721233813
+              isPrivate: false
+              description: ""
+              sortKey: -1702016531114
+            method: GET
+            headers:
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Content-Type
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _.url }}brands/2"
+            name: Delete
+            meta:
+              id: req_4017288cc3164a8cb2632ca609f4cce2
+              created: 1702019950238
+              modified: 1764911409389
+              isPrivate: false
+              description: ""
+              sortKey: -1702016530658
+            method: DELETE
+            headers:
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Content-Type
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _.url }}brands"
+            name: Store
+            meta:
+              id: req_63064ad503804ae4afb13893a8f18e45
+              created: 1702019950252
+              modified: 1775567336011
+              isPrivate: false
+              description: ""
+              sortKey: -1702016531266
+            method: POST
+            body:
+              mimeType: application/json
+              text: |
+                {
+                  "name": "Bonanza",
+                  "slug": "bonanza"
+                }
+            headers:
+              - name: Content-Type
+                value: application/json
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _.url }}brands/1"
+            name: Update
+            meta:
+              id: req_76950e6f77224724908cbc3b5703e6bd
+              created: 1702019950267
+              modified: 1775567301828
+              isPrivate: false
+              description: ""
+              sortKey: -1702016530962
+            method: PUT
+            body:
+              mimeType: application/json
+              text: |
+                {
+                  "name": "mobile",
+                  "slug": "acme-supplies-pk"
+                }
+            headers:
+              - name: Content-Type
+                value: application/json
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+      - name: Variations
+        meta:
+          id: fld_8c388ffafc1a49c482b5c52cdf19db91
+          created: 1702026714566
+          modified: 1775785666328
+          sortKey: -1707801480771.75
+          description: ""
+        children:
+          - url: "{{ _.url }}variations"
+            name: Index
+            meta:
+              id: req_280c9f799f6345ecbe36c5cd6352eda3
+              created: 1702026714570
+              modified: 1765431041846
+              isPrivate: false
+              description: ""
+              sortKey: -1702016531366
+            method: GET
+            headers:
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Content-Type
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _.url }}variations/1"
+            name: Show
+            meta:
+              id: req_a364a5afbe9d4f779e1df0db474902ba
+              created: 1702026714575
+              modified: 1775572155760
+              isPrivate: false
+              description: ""
+              sortKey: -1702016531114
+            method: GET
+            headers:
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Content-Type
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _.url }}variations/4"
+            name: Delete
+            meta:
+              id: req_7a954692cf9e40829f61a2ddbf607eba
+              created: 1702026714582
+              modified: 1765432555297
+              isPrivate: false
+              description: ""
+              sortKey: -1702016530658
+            method: DELETE
+            headers:
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Content-Type
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _.url }}variations"
+            name: Store
+            meta:
+              id: req_4a721416a4a8474fb531103cc165fda4
+              created: 1702026714590
+              modified: 1775707573694
+              isPrivate: false
+              description: ""
+              sortKey: -1702016531266
+            method: POST
+            body:
+              mimeType: application/json
+              text: |
+                {
+                  "name": "Shape",
+                  "short_name": "shape",
+                  "has_multiple": true
+                }
+            headers:
+              - name: Content-Type
+                value: application/json
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _.url }}variations/2"
+            name: Update
+            meta:
+              id: req_a30c9c691c9c49a699cf19720c78428b
+              created: 1702026714595
+              modified: 1775572393544
+              isPrivate: false
+              description: ""
+              sortKey: -1702016530962
+            method: PUT
+            body:
+              mimeType: application/json
+              text: |
+                {
+                  "name": "Colour",
+                  "short_name": "colour",
+                  "has_multiple": true
+                }
+            headers:
+              - name: Content-Type
+                value: application/json
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+      - name: Variations' Value
+        meta:
+          id: fld_a74807d2d68748659170e202b8681903
+          created: 1702034242081
+          modified: 1778480150657
+          sortKey: -1707801480696.75
+          description: ""
+        children:
+          - url: "{{ _.url }}variations/3/values"
+            name: Store
+            meta:
+              id: req_adf8a85601d74a04b8793ad5773d85ce
+              created: 1702034242136
+              modified: 1775707782688
+              isPrivate: false
+              description: ""
+              sortKey: -1702016531266
+            method: POST
+            body:
+              mimeType: application/json
+              text: |-
+                {
+                    "values": [
+                        {
+                            "value": "Rounded",
+                            "color_code": null
+                        },
+                        {
+                            "value": "Circlular",
+                            "color_code": null
+                        },
+                        {
+                            "value": "Rectangular",
+                            "color_code": null
+                        }
+                    ]
+                }
+            headers:
+              - name: Content-Type
+                value: application/json
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _.url }}variations/2/values"
+            name: Index
+            meta:
+              id: req_e79fbc87032b486ba3cfdbbe8a5b3ed4
+              created: 1702287219383
+              modified: 1776313344710
+              isPrivate: false
+              description: ""
+              sortKey: -1702016531366
+            method: GET
+            body:
+              mimeType: application/json
+              text: ""
+            headers:
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Content-Type
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _.url }}variations/1/values/2"
+            name: Show
+            meta:
+              id: req_a3786865d65f4bed95cbfa9ecb61b5a5
+              created: 1702289420263
+              modified: 1775620713272
+              isPrivate: false
+              description: ""
+              sortKey: -1702016531228
+            method: GET
+            body:
+              mimeType: application/json
+              text: ""
+            headers:
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Content-Type
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _.url }}variations/2/values/3"
+            name: Update
+            meta:
+              id: req_5b8d5225b18a430d870c78809e5c139d
+              created: 1702289487288
+              modified: 1775707748066
+              isPrivate: false
+              description: ""
+              sortKey: -1702016531190
+            method: PUT
+            body:
+              mimeType: application/json
+              text: |
+                {
+                	"value": "Medium-Large",
+                  "color_code": "#ff0000"
+                }
+            headers:
+              - name: Content-Type
+                value: application/json
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _.url }}variation-values/2"
+            name: Delete
+            meta:
+              id: req_e3dc325e567242258b0e52912f5c4bbe
+              created: 1702294076069
+              modified: 1765435125978
+              isPrivate: false
+              description: ""
+              sortKey: -1702016531076
+            method: DELETE
+            body:
+              mimeType: application/json
+              text: ""
+            headers:
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Content-Type
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+      - name: Unit of Measurements
+        meta:
+          id: fld_046d923f69f649fb81f47f39020fa23b
+          created: 1702359738638
+          modified: 1775785621727
+          sortKey: -1707801480821.75
+          description: ""
+        children:
+          - url: "{{ _.url }}units/1"
+            name: Show
+            meta:
+              id: req_dd99c583a73f455dbe57631fac394514
+              created: 1702359738654
+              modified: 1775621325979
+              isPrivate: false
+              description: ""
+              sortKey: -1702016531232.75
+            method: GET
+            headers:
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Content-Type
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _.url }}units/2"
+            name: Delete
+            meta:
+              id: req_5e858d68722f43b59fda58d612209742
+              created: 1702359738660
+              modified: 1765427461712
+              isPrivate: false
+              description: ""
+              sortKey: -1702016530658
+            method: DELETE
+            headers:
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Content-Type
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _.url }}units"
+            name: Store
+            meta:
+              id: req_40e13d6e569b4230805c37b708438602
+              created: 1702359738665
+              modified: 1775707832130
+              isPrivate: false
+              description: ""
+              sortKey: -1702016531237.5
+            method: POST
+            body:
+              mimeType: application/json
+              text: |
+                {
+                  "name": "Pound",
+                  "short_name": "lb",
+                  "allow_decimal": false
+                }
+            headers:
+              - name: Content-Type
+                value: application/json
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _.url }}units/1"
+            name: Update
+            meta:
+              id: req_7e3ca63b47c143f0b9240aeca5b22169
+              created: 1702361122532
+              modified: 1775621309148
+              isPrivate: false
+              description: ""
+              sortKey: -1702016531228
+            method: PUT
+            body:
+              mimeType: application/json
+              text: |
+                {
+                  "allow_decimal": true
+                }
+            headers:
+              - name: Content-Type
+                value: application/json
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _.url }}units"
+            name: Index
+            meta:
+              id: req_7b256e58e2794c1d90483df276f32e31
+              created: 1775473304088
+              modified: 1775473322459
+              isPrivate: false
+              description: ""
+              sortKey: -1702016531337.5
+            method: GET
+            headers:
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Content-Type
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+      - name: Brand Models
+        meta:
+          id: fld_409d712ed2894c5f9bdf3b7d28829a91
+          created: 1702377619977
+          modified: 1764911625171
+          sortKey: -1707801481121.75
+          description: ""
+        children:
+          - url: "{{ _.url }}brands/1/models"
+            name: Index
+            meta:
+              id: req_a59aac293fa44e22835b0d677d43f93b
+              created: 1702377619988
+              modified: 1775568085993
+              isPrivate: false
+              description: ""
+              sortKey: -1702016531366
+            method: GET
+            headers:
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Content-Type
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _.url }}brands/1/models/3"
+            name: Show
+            meta:
+              id: req_4c183a59cc1c4ff1bfc3a19ae6b7ce07
+              created: 1702377620003
+              modified: 1775568570416
+              isPrivate: false
+              description: ""
+              sortKey: -1702016530962
+            method: GET
+            headers:
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Content-Type
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _.url }}brand_models/1"
+            name: Delete
+            meta:
+              id: req_cc76e7920e0c4647862db82b4e6ae787
+              created: 1702377620017
+              modified: 1764929096332
+              isPrivate: false
+              description: ""
+              sortKey: -1702016524964
+            method: DELETE
+            headers:
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Content-Type
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _.url }}brands/1/models"
+            name: Store
+            meta:
+              id: req_fb04461d17204460aeaa75da1c2c75b6
+              created: 1702377620030
+              modified: 1775573264008
+              isPrivate: false
+              description: ""
+              sortKey: -1702016531266
+            method: POST
+            body:
+              mimeType: application/json
+              text: |-
+                {
+                  "models": [
+                    {
+                      "name": "Bonanza Satrangi Lawn",
+                      "slug": "bonanza-satrangi-lawn",
+                      "series": "Summer 2026",
+                      "is_active": true
+                    },
+                    {
+                      "name": "Bonanza Men's Kurta",
+                      "slug": "bonanza-mens-kurta",
+                      "series": "Pre-Eid Collection",
+                      "is_active": true
+                    },
+                    {
+                      "name": "Bonanza Winter Shawl",
+                      "slug": "bonanza-winter-shawl",
+                      "series": "Winter Essentials",
+                      "is_active": false
+                    }
+                  ]
+                }
+            headers:
+              - name: Content-Type
+                value: application/json
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _.url }}brands/1/models/3"
+            name: Update
+            meta:
+              id: req_8dfaf52cf6d4425894bd2776996cc1b4
+              created: 1702447620207
+              modified: 1775568528254
+              isPrivate: false
+              description: ""
+              sortKey: -1702016525064
+            method: PUT
+            body:
+              mimeType: application/json
+              text: |-
+                {
+                			"name": "Galaxy Z Fold 5",
+                			"slug": null,
+                			"series": "Z Series",
+                			"is_active": true
+                }
+            headers:
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Content-Type
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+      - name: Product
+        meta:
+          id: fld_afad38c0d21a4556958f9e91a64f9735
+          created: 1702981731427
+          modified: 1772005238758
+          sortKey: -1707801480621.75
+          description: ""
+        children:
+          - url: "{{ _.url }}products"
+            name: Index
+            meta:
+              id: req_f6a840daa9b04a8dbbfbc9019c30a82a
+              created: 1702981731446
+              modified: 1775628367499
+              isPrivate: false
+              description: "Items listing is all good. Just update show function with all item
+                related information. "
+              sortKey: -1702016531366
+            method: GET
+            headers:
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Content-Type
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _.url }}products/1"
+            name: Delete
+            meta:
+              id: req_6c5ceb63b0874a5fa0762c2c21c259ba
+              created: 1702981731510
+              modified: 1775629602325
+              isPrivate: false
+              description: ""
+              sortKey: -1702016530658
+            method: DELETE
+            headers:
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Content-Type
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _.url }}products"
+            name: Store + Images
+            meta:
+              id: req_2d802a8d01904c969b19d9fe686426ee
+              created: 1702981731531
+              modified: 1776335720498
+              isPrivate: false
+              description: >-
+                1. If base unit is true, conversion factor will automatically be
+                1 irrespective of what number user assign. For example, for unit
+                like dozen, conversion factor must be 12 and is_base must be
+                false.
+
+                2. Product is associated with variations.
+
+                3. Product has many variant (SKU based price). This price/cost
+                is considered as base price/cost.
+
+                4. There must be atleast one variant belong to product.
+
+                5. UI/UX design must be in such a way that allows product
+                variants to select variation_values against each vairation
+                assign to product.
+
+                6. For example, variations are color, size and shape and are
+                selected for product. Variation values must be available wrt
+                selected variations:
+
+                a. red, green, blue for color, (Show if variation color is
+                selected)
+
+                b. small, medium, large for size, (Show if size is selected)
+
+                c. rounded, circular, rectangle for shape. (Show if shape is
+                selected).
+
+                7. Product is assigned two variations suppose color and size.
+
+                8. Now, product variant must have choice to select values those
+                belongs to color and size and option must not be available to
+                select from shape as shape doesn't belong to product.
+
+                9. There must be option to add row for next variant as multiple
+                variants can be attached with the product if has_nultiple is
+                marked true.
+
+                10. New Feature: Product Images & Variant Images (Optional)
+
+                11. If not added at first time, then separate apis are also
+                provided to store images wrt product and it's variant...
+                Multiple images files can be attached....
+
+                12. Location base pricing tab is in progress.....
+
+
+                Queries: if point 10, 11 and 12 are ignored then ?
+              sortKey: -1702016531266
+            method: POST
+            body:
+              mimeType: multipart/form-data
+              params:
+                - name: name
+                  value: Product
+                  description: ""
+                  disabled: false
+                - name: valuation_method
+                  value: FIFO
+                  description: ""
+                  disabled: false
+                - name: images[]
+                  value: ""
+                  description: ""
+                  disabled: false
+                  fileName: C:\Users\Dell\Pictures\Screenshots\Screenshot 2026-04-08 120238.png
+                  type: file
+                - name: variation_ids[]
+                  value: "1"
+                  description: ""
+                  disabled: false
+                - name: variants[0][sku]
+                  value: abc
+                  description: ""
+                  disabled: false
+                - name: variants[0][variation_value_ids][]
+                  value: "1"
+                  description: ""
+                  disabled: false
+                - name: variants[0][cost_price]
+                  value: "10"
+                  description: ""
+                  disabled: false
+                - name: variants[0][sale_price]
+                  value: "25"
+                  description: ""
+                  disabled: false
+                - name: variants[0][barcode]
+                  value: "1234567890"
+                  description: ""
+                  disabled: false
+                - name: variants[0][units][0][unit_id]
+                  value: "1"
+                  description: ""
+                  disabled: false
+                - name: variants[0][units][0][is_base]
+                  value: "1"
+                  description: ""
+                  disabled: false
+                - name: variants[0][images][]
+                  value: ""
+                  description: ""
+                  disabled: false
+                  fileName: C:\Users\Dell\Pictures\Screenshots\Screenshot (1).png
+                  type: file
+                - name: variants[0][images][]
+                  value: ""
+                  description: ""
+                  disabled: false
+                  fileName: C:\Users\Dell\Pictures\Screenshots\Screenshot 2026-04-13 084324.png
+                  type: file
+                - name: variation_ids[]
+                  value: "2"
+                  description: ""
+                  disabled: false
+                - name: variation_ids[]
+                  value: "3"
+                  description: ""
+                  disabled: false
+                - name: variants[0][variation_value_ids][]
+                  value: "8"
+                  description: ""
+                  disabled: false
+                - name: variants[0][variation_value_ids][]
+                  value: "16"
+                  description: ""
+                  disabled: false
+                - name: variants[0][units][0][conversion_factor]
+                  value: "1"
+                  description: ""
+                  disabled: false
+            headers:
+              - name: Content-Type
+                value: multipart/form-data
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _.url }}products/1"
+            name: Show
+            meta:
+              id: req_10f3d12c533c4e179a06378c3cd4fa22
+              created: 1711621535175
+              modified: 1775629559150
+              isPrivate: false
+              description: ""
+              sortKey: -1702016531265.4062
+            method: GET
+            headers:
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Content-Type
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _.url }}products/2"
+            name: Update
+            meta:
+              id: req_2d1c219347594724bb8c36a2ca5688b5
+              created: 1711942803401
+              modified: 1776154791240
+              isPrivate: false
+              description: >-
+                1. All existing variant will be updated and if not existed means
+                new will be stored at the time of update....
+
+
+                2. No other apis are not available for variants for store etc.,
+              sortKey: -1702016531247
+            method: PUT
+            body:
+              mimeType: application/json
+              text: |-
+                {
+                  "name": "Cotton T-Shirt",
+                  "category_id": 1,
+                  "brand_id": 1,
+                  "tax_id": 1,
+                  "description": "Premium 100% cotton t-shirt.",
+                  "valuation_method": "FIFO",
+                  "has_warranty": true,
+                  "warranty_months": 12,
+                  "has_variants": true,
+                  "is_active": true,
+                  "variation_ids": [1, 2, 3], 
+                  "variants": [
+                    {
+                      "id": 1,
+                      "sku": "TSHIRT-RED-L",
+                      "barcode": "1234567890",
+                      "cost_price": 10.00,
+                      "sale_price": 25.00,
+                      "is_serial_tracked": false,
+                      "is_active": true,
+                      "variation_value_ids": [1, 4, 7],
+                      "units": [
+                        {
+                          "id": 1,
+                          "unit_id": 1,
+                          "conversion_factor": 12,
+                          "is_base": false,
+                          "is_purchase_unit": true,
+                          "is_sale_unit": true
+                        },
+                        {
+                          "id": 2,
+                          "unit_id": 2,
+                          "conversion_factor": 1,
+                          "is_base": true, 
+                          "is_purchase_unit": false,
+                          "is_sale_unit": false
+                        }
+                      ]
+                    },
+                		{
+                      "sku": "TSHIRT-RED-XL",
+                      "barcode": "1234567809",
+                      "cost_price": 10.00,
+                      "sale_price": 25.00,
+                      "is_serial_tracked": false,
+                      "is_active": true,
+                      "variation_value_ids": [1, 4, 7],
+                      "units": [
+                        {
+                          "unit_id": 1,
+                          "conversion_factor": 12,
+                          "is_base": false,
+                          "is_purchase_unit": true,
+                          "is_sale_unit": true
+                        },
+                        {
+                          "unit_id": 2,
+                          "conversion_factor": 1,
+                          "is_base": true,
+                          "is_purchase_unit": false,
+                          "is_sale_unit": false
+                        }
+                      ]
+                    }
+                  ]
+                }
+            headers:
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Content-Type
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _.url }}products"
+            name: Store - images
+            meta:
+              id: req_a9771fd7c1554b858abc8c1b13515085
+              created: 1776331286088
+              modified: 1778147753528
+              isPrivate: false
+              description: >-
+                1. If base unit is true, conversion factor will automatically be
+                1 irrespective of what number user assign. For example, for unit
+                like dozen, conversion factor must be 12 and is_base must be
+                false.
+
+                2. Product is associated with variations.
+
+                3. Product has many variant (SKU based price). This price/cost
+                is considered as base price/cost.
+
+                4. There must be atleast one variant belong to product.
+
+                5. UI/UX design must be in such a way that allows product
+                variants to select variation_values against each vairation
+                assign to product.
+
+                6. For example, variations are color, size and shape and are
+                selected for product. Variation values must be available wrt
+                selected variations:
+
+                a. red, green, blue for color, (Show if variation color is
+                selected)
+
+                b. small, medium, large for size, (Show if size is selected)
+
+                c. rounded, circular, rectangle for shape. (Show if shape is
+                selected).
+
+                7. Product is assigned two variations suppose color and size.
+
+                8. Now, product variant must have choice to select values those
+                belongs to color and size and option must not be available to
+                select from shape as shape doesn't belong to product.
+
+                9. There must be option to add row for next variant as multiple
+                variants can be attached with the product if has_nultiple is
+                marked true.
+
+                10. New Feature: Product Images & Variant Images (Optional)
+
+                11. If not added at first time, then separate apis are also
+                provided to store images wrt product and it's variant...
+                Multiple images files can be attached....
+
+                12. Location base pricing tab is in progress.....
+
+
+                Queries: if point 10, 11 and 12 are ignored then ?
+              sortKey: -1702016531265.9258
+            method: POST
+            body:
+              mimeType: application/json
+              text: |
+                {
+                  "name": "Women's Cotton T-Shirt",
+                  "category_id": 1,
+                  "brand_id": 1,
+                	"brand_model_id": 1,
+                  "tax_id": 1,
+                	"inventory_account_id": null,
+                  "sale_account_id": null,
+                  "cogs_account_id": null,
+                  "description": "remium 100% cotton t-shirt.",
+                  "valuation_method": "FIFO",
+                  "has_warranty": true,
+                  "warranty_months": 12,
+                  "has_variants": true,
+                  "is_active": true,
+                  "variation_ids": [1, 2,3], 
+                	"images": [],
+                  "variants": [
+                    {
+                      "sku": "TSHIRT-RED-L",
+                      "barcode": "1234567890",
+                			"brand_model_id": 1,
+                      "cost_price": 10.00,
+                      "sale_price": 25.00,
+                      "is_serial_tracked": false,
+                      "is_active": true,
+                      "variation_value_ids": [1, 4, 7],
+                			"images": [],
+                      "units": [
+                        {
+                          "unit_id": 1,
+                          "conversion_factor": 12,
+                          "is_base": false,
+                          "is_purchase_unit": true,
+                          "is_sale_unit": true
+                        },
+                        {
+                          "unit_id": 2,
+                          "conversion_factor": 1,
+                          "is_base": false,
+                          "is_purchase_unit": false,
+                          "is_sale_unit": false
+                        }
+                      ]
+                    }
+                  ]
+                }
+            headers:
+              - name: Content-Type
+                value: application/json
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+      - name: Product | Variant Images
+        meta:
+          id: fld_a41316f74c364ceca17c8a872ffc2fd3
+          created: 1775710150353
+          modified: 1776319397677
+          sortKey: -854400740260.875
+          description: ""
+        children:
+          - url: "{{ _.url }}products/1/images"
+            name: Store Product Images
+            meta:
+              id: req_5b2719f1f3b5404fbd94541e7276e7ab
+              created: 1775710150353
+              modified: 1776340333731
+              isPrivate: false
+              description: >+
+                1. Images controller / service layer is designed in such a way
+                that one may store images based on product and product variant. 
+
+
+                2. Switching to product controller for storing product related
+                images. 
+
+
+                3. Switching to product variant controller for storing product
+                variant related images.
+
+
+                4. For rest of the functionality soft delete, hard delete,
+                restore will be available in separate image controller.
+
+              sortKey: -1702016531266
+            method: POST
+            body:
+              mimeType: multipart/form-data
+              params:
+                - name: images[]
+                  value: ""
+                  description: ""
+                  disabled: false
+                  multiline: true
+                  fileName: C:\Users\Dell\Pictures\Screenshots\Screenshot (1).png
+                  type: file
+                - name: images[]
+                  value: ""
+                  description: ""
+                  disabled: false
+                  fileName: C:\Users\Dell\Pictures\Screenshots\Screenshot 2026-04-13 084751.png
+                  type: file
+                - name: images[]
+                  value: ""
+                  description: ""
+                  disabled: false
+                  fileName: C:\Users\Dell\Pictures\Screenshots\Screenshot 2026-04-08 120238.png
+                  type: file
+            headers:
+              - name: Content-Type
+                value: multipart/form-data
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _.url }}products/1"
+            name: Delete
+            meta:
+              id: req_cc82e003d17a4ddbb395e9525d3a61ac
+              created: 1775710150353
+              modified: 1775710150353
+              isPrivate: false
+              description: ""
+              sortKey: -1702016530658
+            method: DELETE
+            headers:
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Content-Type
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _.url }}product-variants/1/images"
+            name: Store Variant Images
+            meta:
+              id: req_eb415b6ecfb84c9d8ad3565685e66ccc
+              created: 1776335928447
+              modified: 1776341005951
+              isPrivate: false
+              description: >+
+                1. Images controller / service layer is designed in such a way
+                that one may store images based on product and product variant. 
+
+
+                2. Switching to product controller for storing product related
+                images. 
+
+
+                3. Switching to product variant controller for storing product
+                variant related images.
+
+
+                4. For rest of the functionality soft delete, hard delete,
+                restore will be available in separate image controller.
+
+              sortKey: -1702016531265.963
+            method: POST
+            body:
+              mimeType: multipart/form-data
+              params:
+                - name: images[]
+                  value: ""
+                  description: ""
+                  disabled: false
+                  multiline: true
+                  fileName: C:\Users\Dell\Pictures\Screenshots\Screenshot 2026-04-13 120932.png
+                  type: file
+                - name: images[]
+                  value: ""
+                  description: ""
+                  disabled: false
+                  fileName: C:\Users\Dell\Pictures\Screenshots\Screenshot 2026-04-15 082743.png
+                  type: file
+                - name: images[]
+                  value: ""
+                  description: ""
+                  disabled: false
+                  fileName: C:\Users\Dell\Pictures\Screenshots\Screenshot 2026-04-16 084655.png
+                  type: file
+            headers:
+              - name: Content-Type
+                value: multipart/form-data
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _.url }}images/2/set-primary"
+            name: Set Primary
+            meta:
+              id: req_f41f841cfb974a89ba56457505f1dd1a
+              created: 1776341745226
+              modified: 1778214251423
+              isPrivate: false
+              description: >+
+                1. Images controller / service layer is designed in such a way
+                that one may store images based on product and product variant. 
+
+
+                2. Switching to product controller for storing product related
+                images. 
+
+
+                3. Switching to product variant controller for storing product
+                variant related images.
+
+
+                4. For rest of the functionality soft delete, hard delete,
+                restore will be available in separate image controller.
+
+              sortKey: -1702016531265.9443
+            method: PUT
+            body:
+              mimeType: application/json
+              text: ""
+            headers:
+              - name: Content-Type
+                value: application/json
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+      - name: Price Lists / Group
+        meta:
+          id: fld_f8eb490d77bd402687d13963c76cb086
+          created: 1775722453370
+          modified: 1775722463069
+          sortKey: -1707801480671.75
+          description: ""
+        children:
+          - url: "{{ _.url }}price_lists/1"
+            name: Update
+            meta:
+              id: req_2113fb8c95324e48bbfce14eeae68d4c
+              created: 1775722453370
+              modified: 1775786661943
+              isPrivate: false
+              description: 1. Price List means a price group to which different product
+                variant have different sale price as compared to base sale
+                price. Mostly, it overrides product variant sale price.
+              sortKey: -1702016531247
+            method: PUT
+            body:
+              mimeType: application/json
+              text: |-
+                {
+                		"name": "Global Default Price List",
+                		"is_default": true,
+                		"currency": "PKR",
+                		"is_active": true,
+                		"starts_at": null,
+                		"ends_at": null,
+                		"priority": 1
+                }
+            headers:
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Content-Type
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _.url }}price_lists/1"
+            name: Delete
+            meta:
+              id: req_35c45e6af6dc4921a65b9b1a4dbf14c8
+              created: 1775722453370
+              modified: 1775785850007
+              isPrivate: false
+              description: ""
+              sortKey: -1702016530658
+            method: DELETE
+            headers:
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Content-Type
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _.url }}price_lists/1"
+            name: Show
+            meta:
+              id: req_90616d93e78b4103984496b627a690e3
+              created: 1775722453370
+              modified: 1775785820051
+              isPrivate: false
+              description: ""
+              sortKey: -1702016531265.4062
+            method: GET
+            headers:
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Content-Type
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _.url }}price_lists"
+            name: Index
+            meta:
+              id: req_b5a520e32e974268847fd81770d944b6
+              created: 1775722453370
+              modified: 1775722482901
+              isPrivate: false
+              description: "Items listing is all good. Just update show function with all item
+                related information. "
+              sortKey: -1702016531366
+            method: GET
+            headers:
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Content-Type
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _.url }}price_lists"
+            name: Store
+            meta:
+              id: req_cd53d08508a247539430b1b937fa717d
+              created: 1775722453370
+              modified: 1776153314310
+              isPrivate: false
+              description: >-
+                1. Store single variant price at scope means at branch,
+                warehouse or outllet level.
+
+
+                2. Single Variant has single price at each scope. This means
+                that single variant doesn't have two prices at
+                warehouse|outlet|branch level.
+
+
+                3. There is no need of pricing at organization level. As base
+                price already show organization level price but still
+                organization level pricing other than base price is also
+                applicable.
+              sortKey: -1702016531266
+            method: POST
+            body:
+              mimeType: application/json
+              text: '{ "name": "Wholesale Standard", "is_default": false, "currency": "USD",
+                "is_active": true, "starts_at": "2026-01-01", "ends_at": null,
+                "priority": 10 }'
+            headers:
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Content-Type
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+      - name: Product Variant Discount + Scope
+        meta:
+          id: fld_99559ef431d6406691b097ef539e7210
+          created: 1776147248572
+          modified: 1776147355642
+          sortKey: -107675092445.10938
+          description: ""
+        children:
+          - url: "{{ _.url }}products"
+            name: Index
+            meta:
+              id: req_776091f1516d413c92aecb8c51159e80
+              created: 1776147248572
+              modified: 1776147248572
+              isPrivate: false
+              description: "Items listing is all good. Just update show function with all item
+                related information. "
+              sortKey: -1702016531366
+            method: GET
+            headers:
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Content-Type
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _.url }}products/1"
+            name: Show
+            meta:
+              id: req_7bc25578dc8e4c758cbf2462d3ba9993
+              created: 1776147248572
+              modified: 1776147248572
+              isPrivate: false
+              description: ""
+              sortKey: -1702016531265.4062
+            method: GET
+            headers:
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Content-Type
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _.url }}products/1"
+            name: Update
+            meta:
+              id: req_85292fbbd4da456d8b127f0606594f4a
+              created: 1776147248572
+              modified: 1776147248572
+              isPrivate: false
+              description: ""
+              sortKey: -1702016531247
+            method: PUT
+            body:
+              mimeType: application/json
+              text: |-
+                {
+                  "name": "Cotton T-Shirt",
+                  "category_id": 1,
+                  "brand_id": 1,
+                  "tax_id": 1,
+                  "description": "Premium 100% cotton t-shirt.",
+                  "valuation_method": "FIFO",
+                  "has_warranty": true,
+                  "warranty_months": 12,
+                  "has_variants": true,
+                  "is_active": true,
+                  "variation_ids": [1, 2, 3], 
+                  "variants": [
+                    {
+                      "id": 1,
+                      "sku": "TSHIRT-RED-L",
+                      "barcode": "1234567890",
+                      "cost_price": 10.00,
+                      "sale_price": 25.00,
+                      "is_serial_tracked": false,
+                      "is_active": true,
+                      "variation_value_ids": [1, 4, 7],
+                      "units": [
+                        {
+                          "id": 1,
+                          "unit_id": 1,
+                          "conversion_factor": 12,
+                          "is_base": false,
+                          "is_purchase_unit": true,
+                          "is_sale_unit": true
+                        },
+                        {
+                          "id": 2,
+                          "unit_id": 2,
+                          "conversion_factor": 1,
+                          "is_base": true, 
+                          "is_purchase_unit": false,
+                          "is_sale_unit": false
+                        }
+                      ]
+                    }
+                  ]
+                }
+            headers:
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Content-Type
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _.url }}product-variant-discounts"
+            name: Single Discount -> Single Variant
+            meta:
+              id: req_a5d1773480714953a79fdef0a79dd124
+              created: 1776147248572
+              modified: 1779435809137
+              isPrivate: false
+              description: >-
+                1. Store single variant discount at scope means at branch,
+                warehouse or outllet level.
+
+
+                2. Single Variant has single discount at each scope. This means
+                that single variant doesn't have two organization|discounts at
+                warehouse|outlet|branch level.
+              sortKey: -1702016531266
+            method: POST
+            body:
+              mimeType: application/json
+              text: |-
+                {
+                  "discountable_type": "branch",
+                  "discountable_id": 1,
+
+                  "type": "percentage",
+                  "value": 10,
+                  "priority": 1,
+                  "stackable": false,
+                  "max_discount_amount": 500,
+                  "start_date": "2026-01-01",
+                  "end_date": "2026-12-31",
+                  "is_active": true,
+
+                  "items": [
+                    {
+                      "product_variant_id": 1
+                    }
+                  ]
+                }
+            headers:
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Content-Type
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _.url }}products/1"
+            name: Delete
+            meta:
+              id: req_c4329023690f43c085ce1a68fbeb6878
+              created: 1776147248572
+              modified: 1776147248572
+              isPrivate: false
+              description: ""
+              sortKey: -1702016530658
+            method: DELETE
+            headers:
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Content-Type
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+          - url: "{{ _.url }}product-variant-discounts/bulk"
+            name: Single Discount -> Bulk Variants
+            meta:
+              id: req_2d08062c29494ae3a44b6ad3600711bb
+              created: 1776162625493
+              modified: 1779436565596
+              isPrivate: false
+              description: >-
+                1. Apply single discount on multiple items within same|single
+                scope.
+
+
+                2. Backend Check Point: Percentage Limit: value <= 100
+
+
+                3. discount = min(calculated_discount, max_discount_allowed)
+              sortKey: -1702016531265.8516
+            method: POST
+            body:
+              mimeType: application/json
+              text: |-
+                {
+                  "discountable_type": "",
+                  "discountable_id": 1,
+                  "type": "percentage",
+                  "value": 10, 
+                  "priority": 1,
+                  "stackable": false,
+                  "max_discount_amount": 500,
+                  "start_date": "2026-01-01",
+                  "end_date": "2026-12-31",
+                  "is_active": true,
+                  "items": [
+                    {
+                      "product_variant_id": 1
+                    }
+                  ]
+                }
+            headers:
+              - name: Accept
+                value: application/json
+                description: ""
+              - name: Content-Type
+                value: application/json
+                description: ""
+              - name: Authorization
+                value: "{{ _.Token }}"
+                description: ""
+            settings:
+              renderRequestBody: true
+              encodeUrl: true
+              followRedirects: global
+              cookies:
+                send: true
+                store: true
+              rebuildPath: true
+  - name: Setup Profile
+    meta:
+      id: fld_13b56a31c51d451ebd29c7d41f5a5462
+      created: 1765882672322
+      modified: 1765882772551
+      sortKey: -1717485326757
+      description: ""
+    children:
+      - url: "{{ _.url }}auth/profile"
+        name: api/v1/auth/profile
+        meta:
+          id: req_2b4045a176cc41149e6f3aa5391d0e51
+          created: 1765882710323
+          modified: 1765882746419
+          isPrivate: false
+          description: ""
+          sortKey: -1765882710323
+        method: GET
+        body:
+          mimeType: application/json
+          text: ""
+        headers:
+          - name: Content-Type
+            value: application/json
+          - name: User-Agent
+            value: insomnia/12.1.0
+            description: ""
+            disabled: false
+          - name: Authorization
+            value: "{{ _.Token }}"
+            description: ""
+            disabled: false
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true

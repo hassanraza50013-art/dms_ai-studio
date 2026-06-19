@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import api from '../../lib/axiosInstance';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { DataTable } from '../../components/tables/DataTable';
 import { ConfirmModal } from '../../components/ui/ConfirmModal';
@@ -25,11 +26,29 @@ const DUMMY_DISPATCHES: Dispatch[] = [
 import { DispatchForm } from '../../components/modules/logistics/DispatchForm';
 
 export default function DispatchPage() {
-  const [dispatches, setDispatches] = useState<Dispatch[]>(DUMMY_DISPATCHES);
+  const [dispatches, setDispatches] = useState<Dispatch[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isReadOnly, setIsReadOnly] = useState(false);
   const [selectedDispatch, setSelectedDispatch] = useState<Dispatch | undefined>(undefined);
+
+  const fetchDispatches = async () => {
+    setIsLoading(true);
+    try {
+      const response = await api.get('/delivery-notes');
+      setDispatches(response.data.data || response.data);
+    } catch (error) {
+      console.error('Failed to fetch dispatches:', error);
+      toast.error('Failed to load dispatches');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  React.useEffect(() => {
+    fetchDispatches();
+  }, []);
 
   const handleCreate = () => {
     setSelectedDispatch(undefined);
@@ -54,25 +73,35 @@ export default function DispatchPage() {
     setIsDeleteOpen(true);
   };
 
-  const confirmDelete = () => {
-    setDispatches(prev => prev.filter(d => d.id !== selectedDispatch?.id));
-    toast.success('Shipment manifest voided');
-    setIsDeleteOpen(false);
+  const confirmDelete = async () => {
+    if (!selectedDispatch) return;
+    try {
+      await api.delete(`/delivery-notes/${selectedDispatch.id}`);
+      toast.success('Shipment manifest voided');
+      fetchDispatches();
+    } catch (error) {
+      console.error('Delete dispatch failed:', error);
+      toast.error('Failed to remove dispatch record');
+    } finally {
+      setIsDeleteOpen(false);
+    }
   };
 
-  const handleFormSubmit = (data: any) => {
-    if (selectedDispatch) {
-      setDispatches(prev => prev.map(d => d.id === selectedDispatch.id ? { ...d, ...data } : d));
-      toast.success('Dispatch record updated');
-    } else {
-      const newDispatch = {
-        ...data,
-        id: Math.max(0, ...dispatches.map(d => d.id)) + 1
-      };
-      setDispatches(prev => [newDispatch, ...prev]);
-      toast.success('New dispatch planned');
+  const handleFormSubmit = async (data: any) => {
+    try {
+      if (selectedDispatch) {
+        await api.put(`/delivery-notes/${selectedDispatch.id}`, data);
+        toast.success('Dispatch record updated');
+      } else {
+        await api.post('/delivery-notes', data);
+        toast.success('New dispatch planned');
+      }
+      fetchDispatches();
+      setIsFormOpen(false);
+    } catch (error) {
+      
+      toast.error('Failed to save dispatch');
     }
-    setIsFormOpen(false);
   };
 
   const columns: ColumnDef<Dispatch>[] = [

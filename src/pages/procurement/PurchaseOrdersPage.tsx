@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import api from '../../lib/axiosInstance';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { DataTable } from '../../components/tables/DataTable';
 import { StatusBadge } from '../../components/ui/StatusBadge';
@@ -8,6 +9,7 @@ import { ColumnDef } from '@tanstack/react-table';
 import toast from 'react-hot-toast';
 import { motion } from 'motion/react';
 import { cn } from '../../lib/utils';
+import { PurchaseOrderForm } from '../../components/modules/procurement/PurchaseOrderForm';
 
 interface PurchaseOrder {
   id: number;
@@ -21,21 +23,30 @@ interface PurchaseOrder {
   items?: any[];
 }
 
-const DUMMY_POS: PurchaseOrder[] = [
-  { id: 1, po_number: 'PO-2024-001', vendor_name: 'TechFlow Solutions', vendor_id: '1', date: '2024-05-10', total_amount: 12500, status: 'ORDERED', branch: 'Karachi HQ', items: [{ item_id: '1', quantity: 25, price: 500 }] },
-  { id: 2, po_number: 'PO-2024-002', vendor_name: 'Global Logics', vendor_id: '2', date: '2024-05-12', total_amount: 8400, status: 'DRAFT', branch: 'Islamabad Branch', items: [{ item_id: '2', quantity: 120, price: 70 }] },
-  { id: 3, po_number: 'PO-2024-003', vendor_name: 'Paper & Co', vendor_id: '3', date: '2024-05-15', total_amount: 2100, status: 'RECEIVED', branch: 'Karachi HQ', items: [{ item_id: '1', quantity: 5, price: 420 }] },
-  { id: 4, po_number: 'PO-2024-004', vendor_name: 'TechFlow Solutions', vendor_id: '1', date: '2024-05-16', total_amount: 45000, status: 'PENDING', branch: 'Lahore Mini', items: [{ item_id: '2', quantity: 500, price: 90 }] },
-];
-
-import { PurchaseOrderForm } from '../../components/modules/procurement/PurchaseOrderForm';
-
 export default function PurchaseOrdersPage() {
-  const [pos, setPos] = useState<PurchaseOrder[]>(DUMMY_POS);
+  const [pos, setPos] = useState<PurchaseOrder[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isViewOpen, setIsViewOpen] = useState(false);
   const [selectedPO, setSelectedPO] = useState<PurchaseOrder | undefined>(undefined);
+
+  const fetchPOs = async () => {
+    setIsLoading(true);
+    try {
+      const response = await api.get('/purchase-orders');
+      setPos(response.data.data || response.data);
+    } catch (error) {
+       console.error('Failed to fetch purchase orders:', error);
+       toast.error('Failed to load purchase orders');
+    } finally {
+       setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchPOs();
+  }, []);
 
   const handleCreate = () => {
     setSelectedPO(undefined);
@@ -65,31 +76,35 @@ export default function PurchaseOrdersPage() {
     setIsDeleteOpen(true);
   };
 
-  const confirmDelete = () => {
-    setPos(prev => prev.filter(p => p.id !== selectedPO?.id));
-    toast.success('Purchase order cancelled');
-    setIsDeleteOpen(false);
+  const confirmDelete = async () => {
+    if (!selectedPO) return;
+    try {
+      await api.delete(`/purchase-orders/${selectedPO.id}`);
+      toast.success('Purchase order cancelled');
+      fetchPOs();
+    } catch (error) {
+      console.error('Delete PO failed:', error);
+      toast.error('Failed to cancel purchase order');
+    } finally {
+      setIsDeleteOpen(false);
+    }
   };
 
-  const handleFormSubmit = (data: any) => {
-    const total_amount = data.items.reduce((acc: number, item: any) => acc + (item.quantity * item.price), 0);
-    const vendor_name = data.vendor_id === '1' ? 'TechFlow Solutions' : data.vendor_id === '2' ? 'Global Logics' : 'Paper & Co';
-
-    if (selectedPO) {
-      setPos(prev => prev.map(p => p.id === selectedPO.id ? { ...p, ...data, vendor_name, total_amount } : p));
-      toast.success('Purchase order updated');
-    } else {
-      const newPO = {
-        ...data,
-        id: Math.max(...pos.map(p => p.id)) + 1,
-        vendor_name,
-        total_amount,
-        status: 'DRAFT',
-      };
-      setPos(prev => [newPO, ...prev]);
-      toast.success('New purchase order drafted');
+  const handleFormSubmit = async (data: any) => {
+    try {
+      if (selectedPO) {
+        await api.put(`/purchase-orders/${selectedPO.id}`, data);
+        toast.success('Purchase order updated');
+      } else {
+        await api.post('/purchase-orders', data);
+        toast.success('New purchase order drafted');
+      }
+      fetchPOs();
+      setIsFormOpen(false);
+    } catch (error) {
+       
+       toast.error('Failed to save purchase order');
     }
-    setIsFormOpen(false);
   };
 
   const columns: ColumnDef<PurchaseOrder>[] = [
@@ -138,7 +153,7 @@ export default function PurchaseOrdersPage() {
       cell: ({ row }) => (
         <div className="flex flex-col">
           <div className="font-mono font-black text-sm text-slate-900 dark:text-white leading-none">
-            ${row.original.total_amount.toLocaleString()}
+            ${row.original.total_amount?.toLocaleString()}
           </div>
           <span className="text-[9px] font-black uppercase text-slate-400 mt-1 leading-none tracking-widest">USD CURRENCY</span>
         </div>

@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import api from '../../lib/axiosInstance';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { DataTable } from '../../components/tables/DataTable';
 import { StatusBadge } from '../../components/ui/StatusBadge';
@@ -6,6 +7,7 @@ import { ConfirmModal } from '../../components/ui/ConfirmModal';
 import { Edit2, Trash2, Plus, FileText, ShoppingBag, Eye, Printer, PackageCheck, Ship } from 'lucide-react';
 import { ColumnDef } from '@tanstack/react-table';
 import toast from 'react-hot-toast';
+import { SalesOrderForm } from '../../components/modules/distribution/SalesOrderForm';
 
 interface SalesOrder {
   id: number;
@@ -17,23 +19,32 @@ interface SalesOrder {
   outlet: string;
 }
 
-const DUMMY_SOS: SalesOrder[] = [
-  { id: 1, so_number: 'SO-2024-001', customer_name: 'SuperMart Retail', date: '2024-05-18', total_amount: 5400, status: 'SHIPPED', outlet: 'DHA Kiosk' },
-  { id: 2, so_number: 'SO-2024-002', customer_name: 'Metro Wholesale', date: '2024-05-19', total_amount: 112000, status: 'CONFIRMED', outlet: 'Main Distribution Center' },
-  { id: 3, so_number: 'SO-2024-003', customer_name: 'Individual Buyer A', date: '2024-05-20', total_amount: 850, status: 'DELIVERED', outlet: 'Gulshan Branch' },
-  { id: 4, so_number: 'SO-2024-004', customer_name: 'B2B Electronics', date: '2024-05-21', total_amount: 25000, status: 'DRAFT', outlet: 'Main Distribution Center' },
-];
-
-import { SalesOrderForm } from '../../components/modules/distribution/SalesOrderForm';
-
 export default function SalesOrdersPage() {
-  const [sos, setSos] = useState<SalesOrder[]>(DUMMY_SOS);
+  const [sos, setSos] = useState<SalesOrder[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isReadOnly, setIsReadOnly] = useState(false);
   const [selectedSO, setSelectedSO] = useState<SalesOrder | undefined>(undefined);
   const [selectedRows, setSelectedRows] = useState<SalesOrder[]>([]);
   const [isBulkDeleteOpen, setIsBulkDeleteOpen] = useState(false);
+
+  const fetchSOs = async () => {
+    setIsLoading(true);
+    try {
+      const response = await api.get('/sale-orders');
+      setSos(response.data.data || response.data);
+    } catch (error) {
+       console.error('Failed to fetch sales orders:', error);
+       toast.error('Failed to load sales orders');
+    } finally {
+       setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchSOs();
+  }, []);
 
   const handleCreate = () => {
     setSelectedSO(undefined);
@@ -58,37 +69,49 @@ export default function SalesOrdersPage() {
     setIsDeleteOpen(true);
   };
 
-  const confirmDelete = () => {
-    setSos(prev => prev.filter(s => s.id !== selectedSO?.id));
-    toast.success('Sales order cancelled and items restocked');
-    setIsDeleteOpen(false);
-  };
-
-  const confirmBulkDelete = () => {
-    const idsToDelete = selectedRows.map(r => r.id);
-    setSos(prev => prev.filter(s => !idsToDelete.includes(s.id)));
-    toast.success(`${selectedRows.length} sales orders cancelled`);
-    setSelectedRows([]);
-    setIsBulkDeleteOpen(false);
-  };
-
-  const handleFormSubmit = (data: any) => {
-    const total_amount = data.items.reduce((acc: number, item: any) => acc + (item.quantity * item.price), 0);
-    
-    if (selectedSO) {
-      setSos(prev => prev.map(s => s.id === selectedSO.id ? { ...s, ...data, total_amount } : s));
-      toast.success('Sales order updated successfully');
-    } else {
-      const newSO = {
-        ...data,
-        id: Math.max(...sos.map(s => s.id)) + 1,
-        total_amount,
-        status: 'DRAFT',
-      };
-      setSos(prev => [newSO, ...prev]);
-      toast.success('New sales order created');
+  const confirmDelete = async () => {
+    if (!selectedSO) return;
+    try {
+      await api.delete(`/sale-orders/${selectedSO.id}`);
+      toast.success('Sales order cancelled and items restocked');
+      fetchSOs();
+    } catch (error) {
+      console.error('Delete sales order failed:', error);
+      toast.error('Failed to cancel sales order');
+    } finally {
+      setIsDeleteOpen(false);
     }
-    setIsFormOpen(false);
+  };
+
+  const confirmBulkDelete = async () => {
+    try {
+      await Promise.all(selectedRows.map(r => api.delete(`/sale-orders/${r.id}`)));
+      toast.success(`${selectedRows.length} sales orders cancelled`);
+      fetchSOs();
+    } catch (error) {
+      console.error('Bulk cancel failed:', error);
+      toast.error('Some orders might not have been cancelled');
+    } finally {
+      setSelectedRows([]);
+      setIsBulkDeleteOpen(false);
+    }
+  };
+
+  const handleFormSubmit = async (data: any) => {
+    try {
+      if (selectedSO) {
+        await api.put(`/sale-orders/${selectedSO.id}`, data);
+        toast.success('Sales order updated successfully');
+      } else {
+        await api.post('/sale-orders', data);
+        toast.success('New sales order created');
+      }
+      fetchSOs();
+      setIsFormOpen(false);
+    } catch (error) {
+       
+       toast.error('Failed to save sales order');
+    }
   };
 
   const columns: ColumnDef<SalesOrder>[] = [
@@ -130,7 +153,7 @@ export default function SalesOrdersPage() {
       header: 'Gross Revenue',
       cell: ({ row }) => (
         <div className="font-mono font-bold text-sm text-slate-900 dark:text-white">
-          ${row.original.total_amount.toLocaleString()}
+          ${row.original.total_amount?.toLocaleString()}
         </div>
       ),
     },

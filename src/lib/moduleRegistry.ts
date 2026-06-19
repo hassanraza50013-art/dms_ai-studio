@@ -39,7 +39,7 @@ export const MODULE_REGISTRY: Record<string, ModuleInfo> = {
     color: 'green',
     order: 2,
     category: 'business',
-    requiredPermissions: ['partners.supplier.view', 'partners.customer.view'],
+    requiredPermissions: ['partner.supplier.view', 'partner.customer.view'],
     subModules: [
       { id: 'partner-categories', name: 'Partner Categories', path: '/business-contacts/partner-categories', icon: 'Users' },
       { id: 'suppliers', name: 'Suppliers', path: '/business-contacts/suppliers', icon: 'Truck' },

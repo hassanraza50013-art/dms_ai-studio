@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import api from '../../lib/axiosInstance';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { DataTable } from '../../components/tables/DataTable';
 import { Scale, TrendingUp, TrendingDown, ShieldCheck, Printer, Download, FileSpreadsheet } from 'lucide-react';
@@ -24,7 +25,24 @@ const DUMMY_TRIAL_BALANCE: TrialBalanceAccount[] = [
 ];
 
 export default function TrialBalancePage() {
-  const [data] = useState<TrialBalanceAccount[]>(DUMMY_TRIAL_BALANCE);
+  const [data, setData] = useState<TrialBalanceAccount[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  const fetchTrialBalance = async () => {
+    setIsLoading(true);
+    try {
+      const response = await api.get('/accounts/trial-balance');
+      setData(response.data.data || response.data);
+    } catch (error) {
+      console.error('Failed to fetch trial balance:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchTrialBalance();
+  }, []);
 
   const totalDebit = data.reduce((acc, curr) => acc + curr.debit, 0);
   const totalCredit = data.reduce((acc, curr) => acc + curr.credit, 0);
@@ -51,7 +69,7 @@ export default function TrialBalancePage() {
       header: 'Debit',
       cell: ({ row }) => (
         <div className="font-mono font-bold text-right pr-4">
-          {row.original.debit > 0 ? `$${row.original.debit.toLocaleString()}` : '-'}
+          {row.original.debit > 0 ? `$${row.original.debit?.toLocaleString()}` : '-'}
         </div>
       ),
     },
@@ -60,7 +78,7 @@ export default function TrialBalancePage() {
       header: 'Credit',
       cell: ({ row }) => (
         <div className="font-mono font-bold text-right pr-4">
-          {row.original.credit > 0 ? `$${row.original.credit.toLocaleString()}` : '-'}
+          {row.original.credit > 0 ? `$${row.original.credit?.toLocaleString()}` : '-'}
         </div>
       ),
     },
@@ -127,7 +145,7 @@ export default function TrialBalancePage() {
                    </div>
                    <div className="text-xs font-bold text-slate-500 dark:text-slate-400">Total Debit</div>
                  </div>
-                 <div className="text-lg font-black font-mono">${totalDebit.toLocaleString()}</div>
+                 <div className="text-lg font-black font-mono">${totalDebit?.toLocaleString()}</div>
                </div>
 
                <div className="flex items-center justify-between">
@@ -137,12 +155,12 @@ export default function TrialBalancePage() {
                    </div>
                    <div className="text-xs font-bold text-slate-500 dark:text-slate-400">Total Credit</div>
                  </div>
-                 <div className="text-lg font-black font-mono">${totalCredit.toLocaleString()}</div>
+                 <div className="text-lg font-black font-mono">${totalCredit?.toLocaleString()}</div>
                </div>
 
                <div className="pt-8 border-t border-slate-200 dark:border-white/5 flex items-center justify-between">
                   <div className="text-xs font-black uppercase text-slate-400 tracking-widest">Net Variance</div>
-                  <div className="text-2xl font-black font-mono text-emerald-600 dark:text-emerald-400">${(totalDebit - totalCredit).toLocaleString()}</div>
+                  <div className="text-2xl font-black font-mono text-emerald-600 dark:text-emerald-400">${(totalDebit - totalCredit)?.toLocaleString()}</div>
                </div>
              </div>
           </div>

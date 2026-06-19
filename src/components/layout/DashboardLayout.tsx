@@ -4,7 +4,6 @@ import { useAuthStore } from '../../store/authStore';
 import { useUIStore } from '../../store/uiStore';
 import { Navbar } from './Navbar';
 import { Sidebar } from './Sidebar';
-import { ModuleSwitcher } from './ModuleSwitcher';
 import { motion, AnimatePresence } from 'motion/react';
 
 export function DashboardLayout() {
@@ -34,7 +33,6 @@ export function DashboardLayout() {
   return (
     <div className="flex flex-col h-screen overflow-hidden bg-slate-50 dark:bg-slate-950">
       <Navbar />
-      <ModuleSwitcher />
       <div className="flex flex-1 overflow-hidden">
         <Sidebar />
         <main className="flex-1 overflow-hidden flex flex-col">

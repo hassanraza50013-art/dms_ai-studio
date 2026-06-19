@@ -8,6 +8,8 @@ import { motion } from 'motion/react';
 import { Eye, EyeOff, Lock, Mail, Loader2, Warehouse } from 'lucide-react';
 import toast from 'react-hot-toast';
 
+import api from '../lib/axiosInstance';
+
 const loginSchema = z.object({
   email: z.string().email('Invalid email address'),
   password: z.string().min(6, 'Password must be at least 6 characters'),
@@ -24,29 +26,44 @@ export default function LoginPage() {
 
   const { register, handleSubmit, formState: { errors } } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: 'naveed@gmail.com',
+      password: 'password',
+    }
   });
 
   const onSubmit = async (data: LoginFormValues) => {
     setIsLoading(true);
-    // Simulating API call
-    setTimeout(() => {
-      // Dummy response based on spec
-      const dummyUser = {
-        id: 1,
-        name: 'Hassan Raza',
-        email: 'hassanraza50013@gmail.com',
-        created_at: new Date().toISOString(),
-      };
-      const dummyAbilities = {
-        roles: ['Super Admin'],
-        permissions: ['*'], // grant all privileges
-      };
+    try {
+      const response = await api.post('/auth/login', {
+        email: data.email,
+        password: data.password,
+      });
+
+      const { user, token, abilities } = response.data.data ? response.data.data : response.data;
       
-      setAuth('dummy-token', dummyUser, dummyAbilities);
+      let extractedAbilities = abilities;
+      if (!extractedAbilities && user?.active_assignments) {
+        const roles = new Set<string>();
+        const permissions = new Set<string>();
+        user.active_assignments.forEach((a: any) => {
+          if (a.role) roles.add(a.role);
+          if (Array.isArray(a.permissions)) {
+            a.permissions.forEach((p: string) => permissions.add(p));
+          }
+        });
+        extractedAbilities = { roles: Array.from(roles), permissions: Array.from(permissions) };
+      }
+
+      setAuth(token, user, extractedAbilities || { roles: [], permissions: [] });
       toast.success('Welcome back!');
-      setIsLoading(false);
       navigate('/dashboard');
-    }, 1500);
+    } catch (error) {
+      console.error('Login failed:', error);
+      toast.error('Invalid email or password');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (

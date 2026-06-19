@@ -8,7 +8,8 @@ import { motion, AnimatePresence } from 'motion/react';
 const assignmentSchema = z.object({
   user_id: z.string().min(1, 'Target user is required'),
   role_id: z.string().min(1, 'Privilege role is required'),
-  branch_id: z.string().min(1, 'Branch scope is required'),
+  assignable_type: z.string().min(1, 'Context type is required'),
+  assignable_id: z.string().min(1, 'Context scope is required'),
 });
 
 type AssignmentFormValues = z.infer<typeof assignmentSchema>;
@@ -21,13 +22,16 @@ interface RoleAssignmentFormProps {
   users: { id: string; name: string }[];
   roles: { id: string; name: string }[];
   branches: { id: string; name: string }[];
+  organizations?: { id: string; name: string }[];
 }
 
-export function RoleAssignmentForm({ isOpen, onClose, initialData, onSubmit, users, roles, branches }: RoleAssignmentFormProps) {
-  const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<AssignmentFormValues>({
+export function RoleAssignmentForm({ isOpen, onClose, initialData, onSubmit, users, roles, branches, organizations = [] }: RoleAssignmentFormProps) {
+  const { register, handleSubmit, reset, watch, formState: { errors, isSubmitting } } = useForm<AssignmentFormValues>({
     resolver: zodResolver(assignmentSchema) as any,
     defaultValues: initialData || {}
   });
+
+  const assignableType = watch('assignable_type');
 
   React.useEffect(() => {
     if (isOpen) {
@@ -88,16 +92,32 @@ export function RoleAssignmentForm({ isOpen, onClose, initialData, onSubmit, use
               </div>
 
               <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">Context Level *</label>
+                <div className="relative">
+                  <select {...register('assignable_type')} className="w-full pl-4 pr-4 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl outline-none focus:ring-2 focus:ring-primary/20 text-sm font-bold appearance-none">
+                    <option value="">Select Level</option>
+                    <option value="organization">Organization</option>
+                    <option value="branch">Branch</option>
+                  </select>
+                </div>
+                {errors.assignable_type && <p className="text-[10px] text-danger font-bold mt-1">{errors.assignable_type.message}</p>}
+              </div>
+
+              <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">Operational Scope *</label>
                 <div className="relative">
                   <Building2 className="absolute left-3 top-2.5 text-slate-400" size={16} />
-                  <select {...register('branch_id')} className="w-full pl-10 pr-4 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl outline-none focus:ring-2 focus:ring-primary/20 text-sm font-bold appearance-none">
-                    <option value="">Select Branch Scope</option>
-                    {branches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+                  <select {...register('assignable_id')} className="w-full pl-10 pr-4 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl outline-none focus:ring-2 focus:ring-primary/20 text-sm font-bold appearance-none">
+                    <option value="">Select Scope</option>
+                    {assignableType === 'organization' ? organizations.map(o => (
+                      <option key={o.id} value={o.id}>{o.name}</option>
+                    )) : branches.map(b => (
+                      <option key={b.id} value={b.id}>{b.name}</option>
+                    ))}
                   </select>
                 </div>
-                {errors.branch_id && <p className="text-[10px] text-danger font-bold mt-1">{errors.branch_id.message}</p>}
-                <p className="text-[9px] text-slate-400 font-medium">The user will only have this role's powers within the selected branch.</p>
+                {errors.assignable_id && <p className="text-[10px] text-danger font-bold mt-1">{errors.assignable_id.message}</p>}
+                <p className="text-[9px] text-slate-400 font-medium">The user will only have this role's powers within the selected scope.</p>
               </div>
             </form>
 

@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import api from '../../lib/axiosInstance';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { DataTable } from '../../components/tables/DataTable';
 import { ConfirmModal } from '../../components/ui/ConfirmModal';
@@ -30,10 +31,28 @@ const DUMMY_PARTNERS = [
 ];
 
 export default function PaymentVouchersPage() {
-  const [vouchers, setVouchers] = useState<PaymentVoucher[]>(DUMMY_VOUCHERS);
+  const [vouchers, setVouchers] = useState<PaymentVoucher[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [selectedVoucher, setSelectedVoucher] = useState<PaymentVoucher | undefined>(undefined);
+
+  const fetchVouchers = async () => {
+    setIsLoading(true);
+    try {
+      const response = await api.get('/accounts/payments');
+      setVouchers(response.data.data || response.data);
+    } catch (error) {
+      console.error('Failed to fetch payment vouchers:', error);
+      toast.error('Failed to load payment vouchers');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchVouchers();
+  }, []);
 
   const handleCreate = () => {
     setSelectedVoucher(undefined);
@@ -50,30 +69,35 @@ export default function PaymentVouchersPage() {
     setIsDeleteOpen(true);
   };
 
-  const confirmDelete = () => {
-    setVouchers(prev => prev.filter(v => v.id !== selectedVoucher?.id));
-    toast.success('Payment voucher voided. Vendor liability restored.');
-    setIsDeleteOpen(false);
+  const confirmDelete = async () => {
+    if (!selectedVoucher) return;
+    try {
+      await api.delete(`/accounts/payments/${selectedVoucher.id}`);
+      toast.success('Payment voucher voided. Vendor liability restored.');
+      fetchVouchers();
+    } catch (error) {
+      console.error('Delete voucher failed:', error);
+      toast.error('Failed to void payment voucher');
+    } finally {
+      setIsDeleteOpen(false);
+    }
   };
 
-  const handleFormSubmit = (data: any) => {
-    const partnerName = DUMMY_PARTNERS.find(p => p.id === data.partner_id)?.name || data.partner_id;
-    
-    if (selectedVoucher) {
-      setVouchers(prev => prev.map(v => v.id === selectedVoucher.id ? { ...v, ...data, partner_name: partnerName } : v));
-      toast.success('Voucher updated successfully');
-    } else {
-      const newVoucher = {
-        ...data,
-        id: Math.max(0, ...vouchers.map(v => v.id)) + 1,
-        voucher_number: `PV-2024-00${vouchers.length + 1}`,
-        partner_name: partnerName,
-        status: 'POSTED'
-      };
-      setVouchers(prev => [newVoucher, ...prev]);
-      toast.success('Payment voucher created');
+  const handleFormSubmit = async (data: any) => {
+    try {
+      if (selectedVoucher) {
+        await api.put(`/accounts/payments/${selectedVoucher.id}`, data);
+        toast.success('Voucher updated successfully');
+      } else {
+        await api.post('/accounts/payments', data);
+        toast.success('Payment voucher created');
+      }
+      fetchVouchers();
+      setIsFormOpen(false);
+    } catch (error) {
+      
+      toast.error('Failed to save payment voucher');
     }
-    setIsFormOpen(false);
   };
 
   const columns: ColumnDef<PaymentVoucher>[] = [
@@ -115,7 +139,7 @@ export default function PaymentVouchersPage() {
       header: 'Debit Value',
       cell: ({ row }) => (
         <div className="font-mono font-bold text-sm text-red-600 dark:text-red-400">
-          -${row.original.amount.toLocaleString()}
+          -${row.original.amount?.toLocaleString()}
         </div>
       ),
     },

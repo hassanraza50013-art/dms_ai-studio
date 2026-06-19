@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import api from '../../lib/axiosInstance';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { DataTable } from '../../components/tables/DataTable';
 import { ConfirmModal } from '../../components/ui/ConfirmModal';
@@ -26,11 +27,29 @@ const DUMMY_ADJUSTMENTS: StockAdjustment[] = [
 import { StockAdjustmentForm } from '../../components/modules/logistics/StockAdjustmentForm';
 
 export default function StockAdjustmentsPage() {
-  const [adjustments, setAdjustments] = useState<StockAdjustment[]>(DUMMY_ADJUSTMENTS);
+  const [adjustments, setAdjustments] = useState<StockAdjustment[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isReadOnly, setIsReadOnly] = useState(false);
   const [selectedAdj, setSelectedAdj] = useState<StockAdjustment | undefined>(undefined);
+
+  const fetchAdjustments = async () => {
+    setIsLoading(true);
+    try {
+      const response = await api.get('/logistics/stock-adjustments');
+      setAdjustments(response.data.data || response.data);
+    } catch (error) {
+      console.error('Failed to fetch stock adjustments:', error);
+      toast.error('Failed to load adjustments');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  React.useEffect(() => {
+    fetchAdjustments();
+  }, []);
 
   const handleCreate = () => {
     setSelectedAdj(undefined);
@@ -55,29 +74,42 @@ export default function StockAdjustmentsPage() {
     setIsDeleteOpen(true);
   };
 
-  const confirmDelete = () => {
-    setAdjustments(prev => prev.filter(a => a.id !== selectedAdj?.id));
-    toast.success('Adjustment record purged from system logs');
-    setIsDeleteOpen(false);
+  const confirmDelete = async () => {
+    if (!selectedAdj) return;
+    try {
+      await api.delete(`/logistics/stock-adjustments/${selectedAdj.id}`);
+      toast.success('Adjustment record purged from system logs');
+      fetchAdjustments();
+    } catch (error) {
+      console.error('Delete adjustment failed:', error);
+      toast.error('Failed to remove adjustment record');
+    } finally {
+      setIsDeleteOpen(false);
+    }
   };
 
-  const handleFormSubmit = (data: any) => {
+  const handleFormSubmit = async (data: any) => {
     const totalImpact = data.items?.reduce((acc: number, cur: any) => acc + (cur.variance * cur.unit_cost), 0) || 0;
-    
-    if (selectedAdj) {
-      setAdjustments(prev => prev.map(a => a.id === selectedAdj.id ? { ...a, ...data, items_count: data.items?.length || 0, impact_value: totalImpact } : a));
-      toast.success('Stock adjustment updated');
-    } else {
-      const newAdj = {
-        ...data,
-        id: Math.max(0, ...adjustments.map(a => a.id)) + 1,
-        items_count: data.items?.length || 0,
-        impact_value: totalImpact
-      };
-      setAdjustments(prev => [newAdj, ...prev]);
-      toast.success('New stock adjustment created');
+    const payload = {
+      ...data,
+      items_count: data.items?.length || 0,
+      impact_value: totalImpact
+    };
+
+    try {
+      if (selectedAdj) {
+        await api.put(`/logistics/stock-adjustments/${selectedAdj.id}`, payload);
+        toast.success('Stock adjustment updated');
+      } else {
+        await api.post('/logistics/stock-adjustments', payload);
+        toast.success('New stock adjustment created');
+      }
+      fetchAdjustments();
+      setIsFormOpen(false);
+    } catch (error) {
+      
+      toast.error('Failed to save adjustment');
     }
-    setIsFormOpen(false);
   };
 
   const columns: ColumnDef<StockAdjustment>[] = [
@@ -124,7 +156,7 @@ export default function StockAdjustmentsPage() {
             <PackageCheck size={12} className="text-slate-400" /> {row.original.items_count} Units
           </div>
           <div className={`text-[10px] font-bold ${row.original.impact_value < 0 ? 'text-red-500' : 'text-emerald-500'}`}>
-            {row.original.impact_value < 0 ? '-' : '+'}${Math.abs(row.original.impact_value).toLocaleString()}
+            {row.original.impact_value < 0 ? '-' : '+'}${Math.abs(row.original.impact_value)?.toLocaleString()}
           </div>
         </div>
       ),

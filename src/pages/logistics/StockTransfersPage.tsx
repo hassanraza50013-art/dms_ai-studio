@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import api from '../../lib/axiosInstance';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { DataTable } from '../../components/tables/DataTable';
 import { StatusBadge } from '../../components/ui/StatusBadge';
@@ -28,11 +29,29 @@ const DUMMY_TRANSFERS: StockTransfer[] = [
 import { StockTransferForm } from '../../components/modules/logistics/StockTransferForm';
 
 export default function StockTransfersPage() {
-  const [transfers, setTransfers] = useState<StockTransfer[]>(DUMMY_TRANSFERS);
+  const [transfers, setTransfers] = useState<StockTransfer[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isReadOnly, setIsReadOnly] = useState(false);
   const [selectedTransfer, setSelectedTransfer] = useState<StockTransfer | undefined>(undefined);
+
+  const fetchTransfers = async () => {
+    setIsLoading(true);
+    try {
+      const response = await api.get('/transfer-orders');
+      setTransfers(response.data.data || response.data);
+    } catch (error) {
+      console.error('Failed to fetch transfers:', error);
+      toast.error('Failed to load stock transfers');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  React.useEffect(() => {
+    fetchTransfers();
+  }, []);
 
   const handleCreate = () => {
     setSelectedTransfer(undefined);
@@ -57,26 +76,36 @@ export default function StockTransfersPage() {
     setIsDeleteOpen(true);
   };
 
-  const confirmDelete = () => {
-    setTransfers(prev => prev.filter(t => t.id !== selectedTransfer?.id));
-    toast.success('Stock transfer process terminaled');
-    setIsDeleteOpen(false);
+  const confirmDelete = async () => {
+    if (!selectedTransfer) return;
+    try {
+      await api.delete(`/transfer-orders/${selectedTransfer.id}`);
+      toast.success('Stock transfer process terminaled');
+      fetchTransfers();
+    } catch (error) {
+      console.error('Delete transfer failed:', error);
+      toast.error('Failed to remove transfer record');
+    } finally {
+      setIsDeleteOpen(false);
+    }
   };
 
-  const handleFormSubmit = (data: any) => {
-    if (selectedTransfer) {
-      setTransfers(prev => prev.map(t => t.id === selectedTransfer.id ? { ...t, ...data, items_count: data.items?.length || 0 } : t));
-      toast.success('Stock transfer updated');
-    } else {
-      const newTransfer = {
-        ...data,
-        id: Math.max(0, ...transfers.map(t => t.id)) + 1,
-        items_count: data.items?.length || 0
-      };
-      setTransfers(prev => [newTransfer, ...prev]);
-      toast.success('New stock transfer created');
+  const handleFormSubmit = async (data: any) => {
+    const payload = { ...data, items_count: data.items?.length || 0 };
+    try {
+      if (selectedTransfer) {
+        await api.put(`/transfer-orders/${selectedTransfer.id}`, payload);
+        toast.success('Stock transfer updated');
+      } else {
+        await api.post('/transfer-orders', payload);
+        toast.success('New stock transfer created');
+      }
+      fetchTransfers();
+      setIsFormOpen(false);
+    } catch (error) {
+      
+      toast.error('Failed to save transfer');
     }
-    setIsFormOpen(false);
   };
 
   const columns: ColumnDef<StockTransfer>[] = [

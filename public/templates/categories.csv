@@ -1,0 +1,3 @@
+Name,Slug,Parent,Status
+Category Name,category-slug,,Active
+Sub Category,sub-category-slug,Category Name,Active

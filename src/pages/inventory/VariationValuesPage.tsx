@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import api from '../../lib/axiosInstance';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { DataTable } from '../../components/tables/DataTable';
 import { StatusBadge } from '../../components/ui/StatusBadge';
@@ -16,26 +17,44 @@ interface VariationValue {
   is_active: boolean;
 }
 
-const DUMMY_VALUES: VariationValue[] = [
-  { id: 1, variation_id: 1, variation_name: 'Standard Sizes', value: 'S', is_active: true },
-  { id: 2, variation_id: 1, variation_name: 'Standard Sizes', value: 'M', is_active: true },
-  { id: 3, variation_id: 2, variation_name: 'Basic Colors', value: 'Black', is_active: true },
-];
-
-const VARIATIONS = [
-  { id: 1, name: 'Standard Sizes' },
-  { id: 2, name: 'Basic Colors' },
-  { id: 3, name: 'Phone Storage' },
-  { id: 4, name: 'Fabric Type' },
-];
-
 export default function VariationValuesPage() {
-  const [values, setValues] = useState<VariationValue[]>(DUMMY_VALUES);
+  const [values, setValues] = useState<VariationValue[]>([]);
+  const [variations, setVariations] = useState<{id: number, name: string}[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [selectedValue, setSelectedValue] = useState<VariationValue | undefined>(undefined);
   const [selectedRows, setSelectedRows] = useState<VariationValue[]>([]);
   const [isBulkDeleteOpen, setIsBulkDeleteOpen] = useState(false);
+
+  const fetchValues = async () => {
+    setIsLoading(true);
+    try {
+      const vRes = await api.get('/variations');
+      const allVariations = vRes.data.data || vRes.data;
+      setVariations(allVariations);
+
+      // Fetch values for all variations
+      const allValues = [];
+      for (const v of allVariations) {
+        try {
+          const r = await api.get(`/variations/${v.id}/values`);
+          const _vals = r.data.data || r.data;
+          allValues.push(..._vals.map((val: any) => ({ ...val, variation_name: v.name, variation_id: v.id })));
+        } catch (e) {}
+      }
+      setValues(allValues);
+    } catch (error) {
+       console.error('Failed to fetch variation values:', error);
+       toast.error('Failed to load values');
+    } finally {
+       setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchValues();
+  }, []);
 
   const handleCreate = () => {
     setSelectedValue(undefined);
@@ -52,37 +71,59 @@ export default function VariationValuesPage() {
     setIsDeleteOpen(true);
   };
 
-  const confirmDelete = () => {
-    setValues(prev => prev.filter(v => v.id !== selectedValue?.id));
-    toast.success('Variation value removed');
-    setIsDeleteOpen(false);
-  };
-
-  const confirmBulkDelete = () => {
-    const idsToDelete = selectedRows.map(r => r.id);
-    setValues(prev => prev.filter(v => !idsToDelete.includes(v.id)));
-    toast.success(`${selectedRows.length} variation values removed`);
-    setSelectedRows([]);
-    setIsBulkDeleteOpen(false);
-  };
-
-  const handleFormSubmit = (data: any) => {
-    const varName = VARIATIONS.find(v => v.id === Number(data.variation_id))?.name || '';
-    if (selectedValue) {
-      const updatedValue = data.values[0];
-      setValues(prev => prev.map(v => v.id === selectedValue.id ? { ...v, ...updatedValue, variation_name: varName, variation_id: Number(data.variation_id) } : v));
-      toast.success('Variation value updated');
-    } else {
-      const newValues = data.values.map((val: any, idx: number) => ({
-        ...val,
-        id: Math.max(0, ...values.map(v => v.id)) + idx + 1,
-        variation_name: varName,
-        variation_id: Number(data.variation_id),
-      }));
-      setValues(prev => [...newValues, ...prev]);
-      toast.success(`${newValues.length} variation value${newValues.length > 1 ? 's' : ''} added`);
+  const confirmDelete = async () => {
+    if (!selectedValue) return;
+    try {
+      await api.delete(`/variation-values/${selectedValue.id}`);
+      toast.success('Variation value removed');
+      fetchValues();
+    } catch (error) {
+      console.error('Delete value failed:', error);
+      toast.error('Failed to remove value');
+    } finally {
+      setIsDeleteOpen(false);
     }
-    setIsFormOpen(false);
+  };
+
+  const confirmBulkDelete = async () => {
+    try {
+      await Promise.all(selectedRows.map(r => api.delete(`/variation-values/${r.id}`)));
+      toast.success(`${selectedRows.length} variation values removed`);
+      fetchValues();
+    } catch (error) {
+      console.error('Bulk delete failed:', error);
+      toast.error('Some values might not have been removed');
+    } finally {
+      setSelectedRows([]);
+      setIsBulkDeleteOpen(false);
+    }
+  };
+
+  const handleFormSubmit = async (data: any) => {
+    try {
+      const variationId = data.variation_id;
+      if (selectedValue) {
+        // Make sure to send the right payload format for update
+        const payload = data.values && data.values[0] ? data.values[0] : data;
+        await api.put(`/variations/${variationId}/values/${selectedValue.id}`, payload);
+        toast.success('Variation value updated');
+      } else {
+        await api.post(`/variations/${variationId}/values`, data);
+        toast.success('Variation values added');
+      }
+      fetchValues();
+      setIsFormOpen(false);
+    } catch (error: any) {
+      
+      if (error.response?.data?.errors) {
+        const errorMessages = Object.values(error.response.data.errors).flat().join(', ');
+        toast.error(errorMessages || 'Failed to save');
+      } else if (error.response?.data?.message) {
+        toast.error(error.response.data.message);
+      } else {
+        toast.error('Failed to save. Please check inputs.');
+      }
+    }
   };
 
   const columns: ColumnDef<VariationValue>[] = [
@@ -170,7 +211,7 @@ export default function VariationValuesPage() {
         onClose={() => setIsFormOpen(false)}
         initialData={selectedValue}
         onSubmit={handleFormSubmit}
-        variations={VARIATIONS}
+        variations={variations}
       />
 
       <ConfirmModal 

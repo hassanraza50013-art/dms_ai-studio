@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import api from '../../lib/axiosInstance';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { DataTable } from '../../components/tables/DataTable';
 import { StatusBadge } from '../../components/ui/StatusBadge';
@@ -26,7 +27,8 @@ const DUMMY_OUTLETS: Outlet[] = [
 ];
 
 export default function OutletsPage() {
-  const [outlets, setOutlets] = useState<Outlet[]>(DUMMY_OUTLETS);
+  const [outlets, setOutlets] = useState<Outlet[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
@@ -35,6 +37,23 @@ export default function OutletsPage() {
   const [typeFilter, setTypeFilter] = useState<string[]>([]);
   const [selectedRows, setSelectedRows] = useState<Outlet[]>([]);
   const [isBulkDeleteOpen, setIsBulkDeleteOpen] = useState(false);
+
+  const fetchOutlets = async () => {
+    setIsLoading(true);
+    try {
+      const response = await api.get('/outlets');
+      setOutlets(response.data.data || response.data);
+    } catch (error) {
+       console.error('Failed to fetch outlets:', error);
+       toast.error('Failed to load outlets');
+    } finally {
+       setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchOutlets();
+  }, []);
 
   const outletTemplateCsv = 'data:text/csv;charset=utf-8,Name,Code,Type,Address,Status\nTest Outlet,OUT-01,RETAIL,123 Main St,Active';
 
@@ -60,31 +79,37 @@ export default function OutletsPage() {
     toast.success('Outlets exported successfully');
   };
 
-  const confirmBulkDelete = () => {
-    const idsToDelete = selectedRows.map(r => r.id);
-    setOutlets(prev => prev.filter(o => !idsToDelete.includes(o.id)));
-    toast.success(`${selectedRows.length} outlets decommissioned`);
-    setSelectedRows([]);
-    setIsBulkDeleteOpen(false);
+  const confirmBulkDelete = async () => {
+    try {
+      await Promise.all(selectedRows.map(r => api.delete(`/outlets/${r.id}`)));
+      toast.success(`${selectedRows.length} outlets decommissioned`);
+      fetchOutlets();
+    } catch (error) {
+      console.error('Bulk delete failed:', error);
+      toast.error('Some outlets might not have been decommissioned');
+    } finally {
+      setSelectedRows([]);
+      setIsBulkDeleteOpen(false);
+    }
   };
 
   const handleImport = async (data: any[]) => {
-    return new Promise<void>((resolve) => {
-      setTimeout(() => {
-        const imported = data.map((item, index) => {
-          return {
-            id: Math.max(0, ...outlets.map(o => o.id)) + index + 1,
-            name: item.name || item.Name || 'Imported Outlet',
-            code: item.code || item.Code || 'OUT-00',
-            type: (item.type || item.Type || 'RETAIL') as 'WAREHOUSE' | 'RETAIL' | 'POPUP' | 'VIRTUAL',
-            address: item.address || item.Address || '',
-            is_active: item.Status === 'Inactive' || item.is_active === false ? false : true
-          };
-        });
-        setOutlets(prev => [...imported, ...prev]);
-        resolve();
-      }, 1500);
-    });
+    try {
+      for (const item of data) {
+         await api.post('/outlets', {
+            name: item.name || item.Name,
+            code: item.code || item.Code,
+            type: item.type || item.Type || 'RETAIL',
+            address: item.address || item.Address,
+            is_active: item.Status !== 'Inactive' && item.is_active !== false
+         });
+      }
+      toast.success('Outlets imported successfully');
+      fetchOutlets();
+    } catch(err) {
+      toast.error('Failed to import some outlets');
+    }
+    setIsImportOpen(false);
   };
 
   const filteredOutlets = outlets.filter(o => {
@@ -109,25 +134,35 @@ export default function OutletsPage() {
     setIsDeleteOpen(true);
   };
 
-  const confirmDelete = () => {
-    setOutlets(prev => prev.filter(o => o.id !== selectedOutlet?.id));
-    toast.success('Business outlet decommissioned');
-    setIsDeleteOpen(false);
+  const confirmDelete = async () => {
+    if (!selectedOutlet) return;
+    try {
+      await api.delete(`/outlets/${selectedOutlet.id}`);
+      toast.success('Business outlet decommissioned');
+      fetchOutlets();
+    } catch (error) {
+       console.error('Delete outlet failed:', error);
+       toast.error('Failed to decommission outlet');
+    } finally {
+      setIsDeleteOpen(false);
+    }
   };
 
-  const handleFormSubmit = (data: any) => {
-    if (selectedOutlet) {
-      setOutlets(prev => prev.map(o => o.id === selectedOutlet.id ? { ...o, ...data } : o));
-      toast.success('Outlet profile updated');
-    } else {
-      const newOutlet = {
-        ...data,
-        id: Math.max(...outlets.map(o => o.id)) + 1
-      };
-      setOutlets(prev => [newOutlet, ...prev]);
-      toast.success('New business outlet commissioned');
+  const handleFormSubmit = async (data: any) => {
+    try {
+      if (selectedOutlet) {
+        await api.put(`/outlets/${selectedOutlet.id}`, data);
+        toast.success('Outlet profile updated');
+      } else {
+        await api.post('/outlets', data);
+        toast.success('New business outlet commissioned');
+      }
+      fetchOutlets();
+      setIsFormOpen(false);
+    } catch (error) {
+       
+       toast.error('Failed to save outlet');
     }
-    setIsFormOpen(false);
   };
 
   const columns: ColumnDef<Outlet>[] = [

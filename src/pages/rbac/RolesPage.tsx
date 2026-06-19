@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import api from '../../lib/axiosInstance';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { DataTable } from '../../components/tables/DataTable';
 import { StatusBadge } from '../../components/ui/StatusBadge';
@@ -20,28 +21,40 @@ interface Role {
   permissions?: string[];
 }
 
-const DUMMY_ROLES: Role[] = [
-  { id: 1, name: 'Super Admin', description: 'Full system access across all modules and branches.', permissions_count: 145, users_count: 2, is_active: true, permissions: ['inv_view', 'inv_create', 'inv_delete', 'sales_read', 'sales_write', 'core_org', 'rbac_users'] },
-  { id: 2, name: 'Inventory Manager', description: 'Handles product catalog, stock reconciliations and transfers.', permissions_count: 32, users_count: 5, is_active: true, permissions: ['inv_view', 'inv_create', 'inv_delete'] },
-  { id: 3, name: 'Sales Associate', description: 'Restricted to invoicing and customer management.', permissions_count: 12, users_count: 18, is_active: true, permissions: ['sales_read', 'sales_write'] },
-  { id: 4, name: 'Branch Admin', description: 'Localized administrative privileges for a specific branch.', permissions_count: 24, users_count: 8, is_active: true, permissions: ['core_org', 'rbac_users'] },
-];
-
-const AVAILABLE_PERMISSIONS = [
-  { id: 'inv_view', name: 'View Inventory', module: 'Inventory' },
-  { id: 'inv_create', name: 'Create Products', module: 'Inventory' },
-  { id: 'inv_delete', name: 'Delete Products', module: 'Inventory' },
-  { id: 'sales_read', name: 'View Invoices', module: 'Sales' },
-  { id: 'sales_write', name: 'Generate Invoices', module: 'Sales' },
-  { id: 'core_org', name: 'Manage Org', module: 'Core' },
-  { id: 'rbac_users', name: 'Manage Users', module: 'RBAC' },
-];
-
 export default function RolesPage() {
-  const [roles, setRoles] = useState<Role[]>(DUMMY_ROLES);
+  const [roles, setRoles] = useState<Role[]>([]);
+  const [availablePermissions, setAvailablePermissions] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [selectedRole, setSelectedRole] = useState<Role | undefined>(undefined);
+
+  const fetchDependencies = async () => {
+    try {
+      const permRes = await api.get('/rbac/permissions');
+      setAvailablePermissions(permRes.data.data || permRes.data);
+    } catch(e) {
+      console.error('Failed to fetch permissions');
+    }
+  };
+
+  const fetchRoles = async () => {
+    setIsLoading(true);
+    try {
+      const response = await api.get('/rbac/roles');
+      setRoles(response.data.data || response.data);
+    } catch (error) {
+      console.error('Failed to fetch roles:', error);
+      toast.error('Failed to load roles');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchDependencies();
+    fetchRoles();
+  }, []);
 
   const handleCreate = () => {
     setSelectedRole(undefined);
@@ -58,27 +71,42 @@ export default function RolesPage() {
     setIsDeleteOpen(true);
   };
 
-  const confirmDelete = () => {
-    setRoles(prev => prev.filter(r => r.id !== selectedRole?.id));
-    toast.success('Security role decommissioned');
-    setIsDeleteOpen(false);
+  const confirmDelete = async () => {
+    if (!selectedRole) return;
+    try {
+      await api.delete(`/rbac/roles/${selectedRole.id}`);
+      toast.success('Security role decommissioned');
+      fetchRoles();
+    } catch (error) {
+       console.error('Delete role failed:', error);
+       toast.error('Failed to decommission role');
+    } finally {
+      setIsDeleteOpen(false);
+    }
   };
 
-  const handleFormSubmit = (data: any) => {
-    if (selectedRole) {
-      setRoles(prev => prev.map(r => r.id === selectedRole.id ? { ...r, ...data, permissions_count: data.permissions.length } : r));
-      toast.success('Role privileges synchronized');
-    } else {
-      const newRole = {
-        ...data,
-        id: Math.max(0, ...roles.map(r => r.id)) + 1,
-        users_count: 0,
-        permissions_count: data.permissions.length
-      };
-      setRoles(prev => [newRole, ...prev]);
-      toast.success('New security role defined');
+  const handleFormSubmit = async (data: any) => {
+    try {
+      if (selectedRole) {
+        await api.put(`/rbac/roles/${selectedRole.id}`, data);
+        if (data.permissions) {
+          await api.put(`/rbac/roles/${selectedRole.id}/sync-permissions`, { permissions: data.permissions });
+        }
+        toast.success('Role privileges synchronized');
+      } else {
+        const res = await api.post('/rbac/roles', data);
+        const newRoleId = res.data.id || res.data.data?.id;
+        if (data.permissions && newRoleId) {
+          await api.put(`/rbac/roles/${newRoleId}/sync-permissions`, { permissions: data.permissions });
+        }
+        toast.success('New security role defined');
+      }
+      fetchRoles();
+      setIsFormOpen(false);
+    } catch (error) {
+       
+       toast.error('Failed to save security role');
     }
-    setIsFormOpen(false);
   };
 
   const columns: ColumnDef<Role>[] = [
@@ -207,7 +235,7 @@ export default function RolesPage() {
         onClose={() => setIsFormOpen(false)}
         initialData={selectedRole}
         onSubmit={handleFormSubmit}
-        availablePermissions={AVAILABLE_PERMISSIONS}
+        availablePermissions={availablePermissions}
       />
 
       <ConfirmModal 

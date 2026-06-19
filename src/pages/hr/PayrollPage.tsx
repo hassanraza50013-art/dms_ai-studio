@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import api from '../../lib/axiosInstance';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { DataTable } from '../../components/tables/DataTable';
 import { 
@@ -30,10 +31,28 @@ const PAYROLL_DATA: PayrollRecord[] = [
 ];
 
 export default function PayrollPage() {
-  const [data, setData] = useState<PayrollRecord[]>(PAYROLL_DATA);
+  const [data, setData] = useState<PayrollRecord[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [selectedRecord, setSelectedRecord] = useState<PayrollRecord | undefined>(undefined);
+
+  const fetchPayroll = async () => {
+    setIsLoading(true);
+    try {
+      const response = await api.get('/hr/payroll');
+      setData(response.data.data || response.data);
+    } catch (error) {
+      console.error('Failed to fetch payroll:', error);
+      toast.error('Failed to load payroll');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchPayroll();
+  }, []);
 
   const handleCreate = () => {
     setSelectedRecord(undefined);
@@ -50,27 +69,37 @@ export default function PayrollPage() {
     setIsDeleteOpen(true);
   };
 
-  const confirmDelete = () => {
-    setData(prev => prev.filter(r => r.id !== selectedRecord?.id));
-    toast.success('Payroll record deleted');
-    setIsDeleteOpen(false);
+  const confirmDelete = async () => {
+    if (!selectedRecord) return;
+    try {
+      await api.delete(`/hr/payroll/${selectedRecord.id}`);
+      toast.success('Payroll record deleted');
+      fetchPayroll();
+    } catch (error) {
+      console.error('Delete payroll failed:', error);
+      toast.error('Failed to remove payroll record');
+    } finally {
+      setIsDeleteOpen(false);
+    }
   };
 
-  const handleFormSubmit = (formData: any) => {
+  const handleFormSubmit = async (formData: any) => {
     const net = formData.basic + formData.allowances - formData.deductions;
-    if (selectedRecord) {
-      setData(prev => prev.map(r => r.id === selectedRecord.id ? { ...r, ...formData, net } : r));
-      toast.success('Payroll record updated');
-    } else {
-      const newRecord = {
-        ...formData,
-        net,
-        id: Math.max(0, ...data.map(r => r.id)) + 1,
-      };
-      setData(prev => [newRecord, ...prev]);
-      toast.success('Payroll record added');
+    const payload = { ...formData, net };
+    try {
+      if (selectedRecord) {
+        await api.put(`/hr/payroll/${selectedRecord.id}`, payload);
+        toast.success('Payroll record updated');
+      } else {
+        await api.post('/hr/payroll', payload);
+        toast.success('Payroll record added');
+      }
+      fetchPayroll();
+      setIsFormOpen(false);
+    } catch (error) {
+      
+      toast.error('Failed to save payroll');
     }
-    setIsFormOpen(false);
   };
 
   const totalLiability = data.reduce((acc, curr) => acc + curr.net, 0);
@@ -91,12 +120,12 @@ export default function PayrollPage() {
     {
       accessorKey: 'basic',
       header: 'Base Salary',
-      cell: ({ row }) => <span className="font-mono text-slate-900 dark:text-white">${row.original.basic.toLocaleString()}</span>,
+      cell: ({ row }) => <span className="font-mono text-slate-900 dark:text-white">${row.original.basic?.toLocaleString()}</span>,
     },
     {
       accessorKey: 'net',
       header: 'Net Payable',
-      cell: ({ row }) => <span className="font-black font-mono text-slate-900 dark:text-white underline decoration-primary decoration-2 underline-offset-4">${row.original.net.toLocaleString()}</span>,
+      cell: ({ row }) => <span className="font-black font-mono text-slate-900 dark:text-white underline decoration-primary decoration-2 underline-offset-4">${row.original.net?.toLocaleString()}</span>,
     },
     {
       accessorKey: 'status',
@@ -156,7 +185,7 @@ export default function PayrollPage() {
                </div>
                <div>
                   <div className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Total Monthly Liability</div>
-                  <div className="text-3xl font-black font-mono">${totalLiability.toLocaleString()}</div>
+                  <div className="text-3xl font-black font-mono">${totalLiability?.toLocaleString()}</div>
                </div>
             </div>
             <div className="flex items-center gap-2 text-emerald-500 font-bold text-xs uppercase tracking-widest">

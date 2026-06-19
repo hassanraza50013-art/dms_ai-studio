@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import api from '../../lib/axiosInstance';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { DataTable } from '../../components/tables/DataTable';
 import { StatusBadge } from '../../components/ui/StatusBadge';
@@ -16,20 +17,31 @@ interface Variation {
   is_active: boolean;
 }
 
-const DUMMY_VARIATIONS: Variation[] = [
-  { id: 1, name: 'Standard Sizes', type: 'SIZE', values: ['S', 'M', 'L', 'XL', 'XXL'], is_active: true },
-  { id: 2, name: 'Basic Colors', type: 'COLOR', values: ['Black', 'White', 'Blue', 'Red'], is_active: true },
-  { id: 3, name: 'Phone Storage', type: 'OTHER', values: ['64GB', '128GB', '256GB', '512GB'], is_active: true },
-  { id: 4, name: 'Fabric Type', type: 'MATERIAL', values: ['Cotton', 'Polyester', 'Silk'], is_active: false },
-];
-
 export default function VariationsPage() {
-  const [variations, setVariations] = useState<Variation[]>(DUMMY_VARIATIONS);
+  const [variations, setVariations] = useState<Variation[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [selectedVariation, setSelectedVariation] = useState<Variation | undefined>(undefined);
   const [selectedRows, setSelectedRows] = useState<Variation[]>([]);
   const [isBulkDeleteOpen, setIsBulkDeleteOpen] = useState(false);
+
+  const fetchVariations = async () => {
+     setIsLoading(true);
+     try {
+       const response = await api.get('/variations');
+       setVariations(response.data.data || response.data);
+     } catch (error) {
+       console.error('Failed to fetch variations:', error);
+       toast.error('Failed to load variations');
+     } finally {
+       setIsLoading(false);
+     }
+  };
+
+  useEffect(() => {
+    fetchVariations();
+  }, []);
 
   const handleCreate = () => {
     setSelectedVariation(undefined);
@@ -46,36 +58,56 @@ export default function VariationsPage() {
     setIsDeleteOpen(true);
   };
 
-  const confirmDelete = () => {
-    setVariations(prev => prev.filter(v => v.id !== selectedVariation?.id));
-    toast.success('Attribute set removed');
-    setIsDeleteOpen(false);
-  };
-
-  const confirmBulkDelete = () => {
-    const idsToDelete = selectedRows.map(r => r.id);
-    setVariations(prev => prev.filter(v => !idsToDelete.includes(v.id)));
-    toast.success(`${selectedRows.length} attributes removed`);
-    setSelectedRows([]);
-    setIsBulkDeleteOpen(false);
-  };
-
-  const handleFormSubmit = (data: any) => {
-    const processedValues = data.values.split(',').map((v: string) => v.trim()).filter((v: string) => v !== '');
-    
-    if (selectedVariation) {
-      setVariations(prev => prev.map(v => v.id === selectedVariation.id ? { ...v, ...data, values: processedValues } : v));
-      toast.success('Variation group updated');
-    } else {
-      const newVariation = {
-        ...data,
-        id: Math.max(...variations.map(v => v.id)) + 1,
-        values: processedValues
-      };
-      setVariations(prev => [newVariation, ...prev]);
-      toast.success('Attribute group defined successfully');
+  const confirmDelete = async () => {
+    if (!selectedVariation) return;
+    try {
+      await api.delete(`/variations/${selectedVariation.id}`);
+      toast.success('Attribute set removed');
+      fetchVariations();
+    } catch (error) {
+      console.error('Delete variation failed:', error);
+      toast.error('Failed to remove attribute set');
+    } finally {
+      setIsDeleteOpen(false);
     }
-    setIsFormOpen(false);
+  };
+
+  const confirmBulkDelete = async () => {
+    try {
+       await Promise.all(selectedRows.map(r => api.delete(`/variations/${r.id}`)));
+       toast.success(`${selectedRows.length} attributes removed`);
+       fetchVariations();
+    } catch (error) {
+       console.error('Bulk delete failed:', error);
+       toast.error('Some attributes might not have been removed');
+    } finally {
+      setSelectedRows([]);
+      setIsBulkDeleteOpen(false);
+    }
+  };
+
+  const handleFormSubmit = async (data: any) => {
+    try {
+      if (selectedVariation) {
+        await api.put(`/variations/${selectedVariation.id}`, data);
+        toast.success('Variation group updated');
+      } else {
+        await api.post('/variations', data);
+        toast.success('Attribute group defined successfully');
+      }
+      fetchVariations();
+      setIsFormOpen(false);
+    } catch (error: any) {
+      
+      if (error.response?.data?.errors) {
+        const errorMessages = Object.values(error.response.data.errors).flat().join(', ');
+        toast.error(errorMessages || 'Failed to save');
+      } else if (error.response?.data?.message) {
+        toast.error(error.response.data.message);
+      } else {
+        toast.error('Failed to save. Please check inputs.');
+      }
+    }
   };
 
   const columns: ColumnDef<Variation>[] = [

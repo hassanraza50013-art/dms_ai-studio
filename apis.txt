@@ -1,0 +1,48 @@
+src/pages/finance/TrialBalancePage.tsx:34:      const response = await api.get('/accounts/trial-balance');
+src/pages/finance/PaymentVouchersPage.tsx:43:      const response = await api.get('/accounts/payments');
+src/pages/finance/LedgerPage.tsx:33:      const response = await api.get('/accounts/journals');
+src/pages/finance/ReceiptVouchersPage.tsx:43:      const response = await api.get('/accounts/receipts');
+src/pages/logistics/StockLedgerPage.tsx:47:      const response = await api.get('/logistics/ledger');
+src/pages/logistics/StockTransfersPage.tsx:42:      const response = await api.get('/transfer-orders');
+src/pages/logistics/DispatchPage.tsx:39:      const response = await api.get('/delivery-notes');
+src/pages/logistics/StockAdjustmentsPage.tsx:40:      const response = await api.get('/logistics/stock-adjustments');
+src/pages/inventory/CategoriesPage.tsx:46:      const response = await api.get('/categories');
+src/pages/inventory/VariationValuesPage.tsx:33:      const vRes = await api.get('/variations');
+src/pages/inventory/VariationValuesPage.tsx:41:          const r = await api.get(`/variations/${v.id}/values`);
+src/pages/inventory/VariationsPage.tsx:32:       const response = await api.get('/variations');
+src/pages/inventory/PriceListsPage.tsx:32:      const response = await api.get('/price_lists');
+src/pages/inventory/ProductsPage.tsx:88:        const response = await api.get('/products');
+src/pages/inventory/BrandModelsPage.tsx:33:      const bRes = await api.get('/brands');
+src/pages/inventory/BrandModelsPage.tsx:43:      const bRes = await api.get('/brands');
+src/pages/inventory/BrandModelsPage.tsx:50:           const mr = await api.get(`/brands/${brand.id}/models`);
+src/pages/inventory/UnitsPage.tsx:32:      const response = await api.get('/units');
+src/pages/inventory/BrandsPage.tsx:32:      const response = await api.get('/brands');
+src/pages/rbac/RoleAssignmentsPage.tsx:56:        api.get('/users'),
+src/pages/rbac/RoleAssignmentsPage.tsx:57:        api.get('/rbac/roles'),
+src/pages/rbac/RoleAssignmentsPage.tsx:58:        api.get('/branches')
+src/pages/rbac/RoleAssignmentsPage.tsx:71:      const response = await api.get('/assignments');
+src/pages/rbac/RolesPage.tsx:34:      const permRes = await api.get('/rbac/permissions');
+src/pages/rbac/RolesPage.tsx:44:      const response = await api.get('/rbac/roles');
+src/pages/rbac/PermissionsPage.tsx:25:      const response = await api.get('/rbac/permissions');
+src/pages/rbac/UsersPage.tsx:41:        api.get('/rbac/roles'),
+src/pages/rbac/UsersPage.tsx:42:        api.get('/branches')
+src/pages/rbac/UsersPage.tsx:54:      const response = await api.get('/users');
+src/pages/hr/AttendancePage.tsx:43:      const response = await api.get('/hr/attendance');
+src/pages/hr/PayrollPage.tsx:43:      const response = await api.get('/hr/payroll');
+src/pages/hr/DepartmentsPage.tsx:21:      const response = await api.get('/hr/departments');
+src/pages/hr/EmployeesPage.tsx:47:      const response = await api.get('/hr/employees');
+src/pages/core/OutletsPage.tsx:44:      const response = await api.get('/outlets');
+src/pages/core/TaxesPage.tsx:43:      const response = await api.get('/taxes');
+src/pages/core/FinancialYearsPage.tsx:37:      const response = await api.get('/financial_years');
+src/pages/core/BranchesPage.tsx:34:      const response = await api.get('/branches');
+src/pages/core/WarehousesPage.tsx:31:      const response = await api.get('/warehouses');
+src/pages/core/OrganizationsPage.tsx:30:      const response = await api.get('/organizations');
+src/pages/procurement/PurchaseOrdersPage.tsx:37:      const response = await api.get('/purchase-orders');
+src/pages/procurement/PurchaseReturnsPage.tsx:32:      const response = await api.get('/debit-notes');
+src/pages/procurement/GRNPage.tsx:32:      const response = await api.get('/receipt-notes');
+src/pages/distribution/SalesOrdersPage.tsx:35:      const response = await api.get('/sale-orders');
+src/pages/distribution/InvoicesPage.tsx:37:      const response = await api.get('/invoices');
+src/pages/distribution/SalesReturnsPage.tsx:33:      const response = await api.get('/credit-notes');
+src/pages/business-contacts/PartnerCategoriesPage.tsx:45:      const response = await api.get('/partner_categories');
+src/pages/business-contacts/CustomersPage.tsx:55:      const response = await api.get('/customers');
+src/pages/business-contacts/SuppliersPage.tsx:46:      const response = await api.get('/suppliers');

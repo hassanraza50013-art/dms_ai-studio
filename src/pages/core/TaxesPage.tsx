@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import api from '../../lib/axiosInstance';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { DataTable } from '../../components/tables/DataTable';
 import { StatusBadge } from '../../components/ui/StatusBadge';
@@ -25,7 +26,8 @@ const DUMMY_TAXES: Tax[] = [
 ];
 
 export default function TaxesPage() {
-  const [taxes, setTaxes] = useState<Tax[]>(DUMMY_TAXES);
+  const [taxes, setTaxes] = useState<Tax[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
@@ -34,6 +36,23 @@ export default function TaxesPage() {
   const [typeFilter, setTypeFilter] = useState<string[]>([]);
   const [selectedRows, setSelectedRows] = useState<Tax[]>([]);
   const [isBulkDeleteOpen, setIsBulkDeleteOpen] = useState(false);
+
+  const fetchTaxes = async () => {
+    setIsLoading(true);
+    try {
+      const response = await api.get('/taxes');
+      setTaxes(response.data.data || response.data);
+    } catch (error) {
+       console.error('Failed to fetch taxes:', error);
+       toast.error('Failed to load taxes');
+    } finally {
+       setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchTaxes();
+  }, []);
 
   const taxTemplateCsv = 'data:text/csv;charset=utf-8,Name,Rate,Type,Status\nTest Tax,10,PERCENTAGE,Active';
 
@@ -58,30 +77,37 @@ export default function TaxesPage() {
     toast.success('Taxes exported successfully');
   };
 
-  const confirmBulkDelete = () => {
-    const idsToDelete = selectedRows.map(r => r.id);
-    setTaxes(prev => prev.filter(t => !idsToDelete.includes(t.id)));
-    toast.success(`${selectedRows.length} tax protocols deprecated`);
-    setSelectedRows([]);
-    setIsBulkDeleteOpen(false);
+  const confirmBulkDelete = async () => {
+    try {
+      await Promise.all(selectedRows.map(r => api.delete(`/taxes/${r.id}`)));
+      toast.success(`${selectedRows.length} tax protocols deprecated`);
+      fetchTaxes();
+    } catch (error) {
+      console.error('Bulk delete failed:', error);
+      toast.error('Some taxes might not have been deleted');
+    } finally {
+      setSelectedRows([]);
+      setIsBulkDeleteOpen(false);
+    }
   };
 
   const handleImport = async (data: any[]) => {
-    return new Promise<void>((resolve) => {
-      setTimeout(() => {
-        const imported = data.map((item, index) => {
-          return {
-            id: Math.max(0, ...taxes.map(t => t.id)) + index + 1,
-            name: item.name || item.Name || 'Imported Tax',
+    try {
+      for (const item of data) {
+         await api.post('/taxes', {
+            name: item.name || item.Name,
             rate: parseFloat(item.rate || item.Rate || '0'),
-            type: (item.type || item.Type || 'PERCENTAGE') as 'PERCENTAGE' | 'FIXED',
-            is_active: item.Status === 'Inactive' || item.is_active === false ? false : true
-          };
-        });
-        setTaxes(prev => [...imported, ...prev]);
-        resolve();
-      }, 1500);
-    });
+            type: item.type || item.Type || 'PERCENTAGE',
+            description: item.description || item.Description || '',
+            is_active: item.Status !== 'Inactive' && item.is_active !== false
+         });
+      }
+      toast.success('Taxes imported successfully');
+      fetchTaxes();
+    } catch(err) {
+      toast.error('Failed to import some taxes');
+    }
+    setIsImportOpen(false);
   };
 
   const filteredTaxes = taxes.filter(t => {
@@ -105,25 +131,35 @@ export default function TaxesPage() {
     setIsDeleteOpen(true);
   };
 
-  const confirmDelete = () => {
-    setTaxes(prev => prev.filter(t => t.id !== selectedTax?.id));
-    toast.success('Tax policy deprecated');
-    setIsDeleteOpen(false);
+  const confirmDelete = async () => {
+    if (!selectedTax) return;
+    try {
+      await api.delete(`/taxes/${selectedTax.id}`);
+      toast.success('Tax policy deprecated');
+      fetchTaxes();
+    } catch (error) {
+       console.error('Delete tax failed:', error);
+       toast.error('Failed to deprecate tax');
+    } finally {
+      setIsDeleteOpen(false);
+    }
   };
 
-  const handleFormSubmit = (data: any) => {
-    if (selectedTax) {
-      setTaxes(prev => prev.map(t => t.id === selectedTax.id ? { ...t, ...data } : t));
-      toast.success('Tax configuration updated');
-    } else {
-      const newTax = {
-        ...data,
-        id: Math.max(...taxes.map(t => t.id)) + 1
-      };
-      setTaxes(prev => [newTax, ...prev]);
-      toast.success('New tax policy initialized');
+  const handleFormSubmit = async (data: any) => {
+    try {
+      if (selectedTax) {
+        await api.put(`/taxes/${selectedTax.id}`, data);
+        toast.success('Tax configuration updated');
+      } else {
+        await api.post('/taxes', data);
+        toast.success('New tax policy initialized');
+      }
+      fetchTaxes();
+      setIsFormOpen(false);
+    } catch (error) {
+       
+       toast.error('Failed to save tax policy');
     }
-    setIsFormOpen(false);
   };
 
   const columns: ColumnDef<Tax>[] = [
@@ -148,7 +184,7 @@ export default function TaxesPage() {
       cell: ({ row }) => (
         <div className="flex items-baseline gap-1">
           <span className="font-mono font-black text-sm text-slate-900 dark:text-white">
-            {row.original.rate.toLocaleString()}
+            {row.original.rate?.toLocaleString()}
           </span>
           <span className="text-[10px] font-bold text-slate-400 uppercase">
             {row.original.type === 'PERCENTAGE' ? '%' : 'FIXED'}

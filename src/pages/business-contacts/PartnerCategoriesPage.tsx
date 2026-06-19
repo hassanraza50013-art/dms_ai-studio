@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import api from '../../lib/axiosInstance';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { DataTable } from '../../components/tables/DataTable';
 import { StatusBadge } from '../../components/ui/StatusBadge';
@@ -27,7 +28,8 @@ const DUMMY_PARTER_CATEGORIES: PartnerCategory[] = [
 ];
 
 export default function PartnerCategoriesPage() {
-  const [categories, setCategories] = useState<PartnerCategory[]>(DUMMY_PARTER_CATEGORIES);
+  const [categories, setCategories] = useState<PartnerCategory[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
@@ -36,6 +38,23 @@ export default function PartnerCategoriesPage() {
   const [typeFilter, setTypeFilter] = useState<string[]>([]);
   const [selectedRows, setSelectedRows] = useState<PartnerCategory[]>([]);
   const [isBulkDeleteOpen, setIsBulkDeleteOpen] = useState(false);
+
+  const fetchCategories = async () => {
+    setIsLoading(true);
+    try {
+      const response = await api.get('/partner_categories');
+      setCategories(response.data.data || response.data);
+    } catch (error) {
+       console.error('Failed to fetch partner categories:', error);
+       toast.error('Failed to load categories');
+    } finally {
+       setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchCategories();
+  }, []);
 
   const categoryTemplateCsv = 'data:text/csv;charset=utf-8,Name,Type,Color,Status\nTest Category,CUSTOMER,#ff0000,Active';
 
@@ -61,29 +80,30 @@ export default function PartnerCategoriesPage() {
     toast.success('Categories exported successfully');
   };
 
-  const confirmBulkDelete = () => {
-    const idsToDelete = selectedRows.map(r => r.id);
-    setCategories(prev => prev.filter(c => !idsToDelete.includes(c.id)));
-    toast.success(`${selectedRows.length} categories removed`);
-    setSelectedRows([]);
-    setIsBulkDeleteOpen(false);
+  const confirmBulkDelete = async () => {
+    try {
+      await Promise.all(selectedRows.map(r => api.delete(`/partner_categories/${r.id}`)));
+      toast.success(`${selectedRows.length} categories removed`);
+      fetchCategories();
+    } catch (error) {
+      console.error('Bulk delete failed:', error);
+      toast.error('Some categories might not have been deleted');
+    } finally {
+      setSelectedRows([]);
+      setIsBulkDeleteOpen(false);
+    }
   };
 
   const handleImport = async (data: any[]) => {
-    return new Promise<void>((resolve) => {
-      setTimeout(() => {
-        const imported = data.map((item, index) => ({
-          id: Math.max(0, ...categories.map(c => c.id)) + index + 1,
-          name: item.name || item.Name || 'Imported Category',
-          type: item.type || item.Type || 'CUSTOMER',
-          color: item.color || item.Color || '#cccccc',
-          partners_count: 0,
-          is_active: item.Status === 'Inactive' || item.is_active === false ? false : true
-        }));
-        setCategories(prev => [...imported, ...prev]);
-        resolve();
-      }, 1500);
-    });
+    try {
+      await api.post('/partner_categories/import', { data });
+      toast.success(`${data.length} categories imported`);
+      fetchCategories();
+      setIsImportOpen(false);
+    } catch (error) {
+      console.error('Import failed:', error);
+      toast.error('Failed to import categories');
+    }
   };
 
   const handleCreate = () => {
@@ -101,26 +121,35 @@ export default function PartnerCategoriesPage() {
     setIsDeleteOpen(true);
   };
 
-  const confirmDelete = () => {
-    setCategories(prev => prev.filter(c => c.id !== selectedCategory?.id));
-    toast.success('Category removed');
-    setIsDeleteOpen(false);
+  const confirmDelete = async () => {
+    if (!selectedCategory) return;
+    try {
+      await api.delete(`/partner_categories/${selectedCategory.id}`);
+      toast.success('Category removed');
+      fetchCategories();
+    } catch (error) {
+       console.error('Delete category failed:', error);
+       toast.error('Failed to remove category');
+    } finally {
+      setIsDeleteOpen(false);
+    }
   };
 
-  const handleFormSubmit = (data: any) => {
-    if (selectedCategory) {
-      setCategories(prev => prev.map(c => c.id === selectedCategory.id ? { ...c, ...data } : c));
-      toast.success('Category classification synced');
-    } else {
-      const newCategory = {
-        ...data,
-        id: Math.max(...categories.map(c => c.id)) + 1,
-        partners_count: 0
-      };
-      setCategories(prev => [newCategory, ...prev]);
-      toast.success('Registration successful');
+  const handleFormSubmit = async (data: any) => {
+    try {
+      if (selectedCategory) {
+        await api.put(`/partner_categories/${selectedCategory.id}`, data);
+        toast.success('Category classification synced');
+      } else {
+        await api.post('/partner_categories', data);
+        toast.success('Registration successful');
+      }
+      fetchCategories();
+      setIsFormOpen(false);
+    } catch (error) {
+       
+       toast.error('Failed to save category');
     }
-    setIsFormOpen(false);
   };
 
   const columns: ColumnDef<PartnerCategory>[] = [

@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import api from '../../lib/axiosInstance';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { DataTable } from '../../components/tables/DataTable';
 import { StatusBadge } from '../../components/ui/StatusBadge';
@@ -17,24 +18,52 @@ interface BrandModel {
   is_active: boolean;
 }
 
-const DUMMY_MODELS: BrandModel[] = [
-  { id: 1, name: 'Galaxy S23', brand_id: 1, brand_name: 'Samsung', products_count: 5, is_active: true },
-  { id: 2, name: 'MX Master 3', brand_id: 2, brand_name: 'Logitech', products_count: 2, is_active: true },
-];
-
-const BRANDS = [
-  { id: 1, name: 'Samsung' },
-  { id: 2, name: 'Logitech' },
-  { id: 3, name: 'HP' },
-];
-
 export default function BrandModelsPage() {
-  const [models, setModels] = useState<BrandModel[]>(DUMMY_MODELS);
+  const [models, setModels] = useState<BrandModel[]>([]);
+  const [brands, setBrands] = useState<{ id: number, name: string }[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [selectedModel, setSelectedModel] = useState<BrandModel | undefined>(undefined);
   const [selectedRows, setSelectedRows] = useState<BrandModel[]>([]);
   const [isBulkDeleteOpen, setIsBulkDeleteOpen] = useState(false);
+
+  const fetchDependencies = async () => {
+    try {
+      const bRes = await api.get('/brands');
+      setBrands(bRes.data.data || bRes.data);
+    } catch (error) {
+      console.error('Failed to load brands', error);
+    }
+  };
+
+  const fetchModels = async () => {
+    setIsLoading(true);
+    try {
+      const bRes = await api.get('/brands');
+      const allBrands = bRes.data.data || bRes.data;
+      setBrands(allBrands);
+      
+      const allModels = [];
+      for (const brand of allBrands) {
+         try {
+           const mr = await api.get(`/brands/${brand.id}/models`);
+           const _m = mr.data.data || mr.data;
+           allModels.push(..._m.map((m: any) => ({...m, brand_name: brand.name})));
+         } catch(e) {}
+      }
+      setModels(allModels);
+    } catch (error) {
+       console.error('Failed to fetch brand models:', error);
+       toast.error('Failed to load models');
+    } finally {
+       setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchModels();
+  }, []);
 
   const handleCreate = () => {
     setSelectedModel(undefined);
@@ -51,38 +80,61 @@ export default function BrandModelsPage() {
     setIsDeleteOpen(true);
   };
 
-  const confirmDelete = () => {
-    setModels(prev => prev.filter(m => m.id !== selectedModel?.id));
-    toast.success('Brand model removed from catalog');
-    setIsDeleteOpen(false);
-  };
-
-  const confirmBulkDelete = () => {
-    const idsToDelete = selectedRows.map(r => r.id);
-    setModels(prev => prev.filter(m => !idsToDelete.includes(m.id)));
-    toast.success(`${selectedRows.length} brand models removed from catalog`);
-    setSelectedRows([]);
-    setIsBulkDeleteOpen(false);
-  };
-
-  const handleFormSubmit = (data: any) => {
-    const brandName = BRANDS.find(b => b.id === Number(data.brand_id))?.name || '';
-    if (selectedModel) {
-      const updatedModel = data.models[0];
-      setModels(prev => prev.map(m => m.id === selectedModel.id ? { ...m, ...updatedModel, brand_name: brandName, brand_id: Number(data.brand_id) } : m));
-      toast.success('Brand model details updated');
-    } else {
-      const newModels = data.models.map((model: any, index: number) => ({
-        ...model,
-        id: Math.max(0, ...models.map(m => m.id)) + index + 1,
-        brand_name: brandName,
-        brand_id: Number(data.brand_id),
-        products_count: 0
-      }));
-      setModels(prev => [...newModels, ...prev]);
-      toast.success(`${newModels.length} brand model${newModels.length > 1 ? 's' : ''} added successfully`);
+  const confirmDelete = async () => {
+    if (!selectedModel) return;
+    try {
+      await api.delete(`/brand_models/${selectedModel.id}`);
+      toast.success('Brand model removed from catalog');
+      fetchModels();
+    } catch (error) {
+       console.error('Delete model failed:', error);
+       toast.error('Failed to remove model');
+    } finally {
+      setIsDeleteOpen(false);
     }
-    setIsFormOpen(false);
+  };
+
+  const confirmBulkDelete = async () => {
+    try {
+       await Promise.all(selectedRows.map(r => api.delete(`/brand_models/${r.id}`)));
+       toast.success(`${selectedRows.length} brand models removed from catalog`);
+       fetchModels();
+    } catch (error) {
+       console.error('Bulk delete failed:', error);
+       toast.error('Some models might not have been removed');
+    } finally {
+      setSelectedRows([]);
+      setIsBulkDeleteOpen(false);
+    }
+  };
+
+  const handleFormSubmit = async (data: any) => {
+    try {
+      const brandId = data.brand_id;
+      if (selectedModel) {
+        // Form sends data wrapped in models[] or direct? 
+        // Based on insomnia, it might be { name, slug, series, etc } for update
+        const payload = data.models ? data.models[0] : data;
+        await api.put(`/brands/${selectedModel.brand_id}/models/${selectedModel.id}`, payload);
+        toast.success('Brand model details updated');
+      } else {
+        // Store models using the multiple models format
+        await api.post(`/brands/${brandId}/models`, data);
+        toast.success('Brand models added successfully');
+      }
+      fetchModels();
+      setIsFormOpen(false);
+    } catch (error: any) {
+      
+      if (error.response?.data?.errors) {
+        const errorMessages = Object.values(error.response.data.errors).flat().join(', ');
+        toast.error(errorMessages || 'Failed to save brand models');
+      } else if (error.response?.data?.message) {
+        toast.error(error.response.data.message);
+      } else {
+        toast.error('Failed to save brand models. Please check inputs.');
+      }
+    }
   };
 
   const columns: ColumnDef<BrandModel>[] = [
@@ -90,12 +142,7 @@ export default function BrandModelsPage() {
       accessorKey: 'name',
       header: 'Model Name',
       cell: ({ row }) => (
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-slate-50 dark:bg-slate-900 flex items-center justify-center text-primary border border-slate-200 dark:border-slate-800">
-            <Tags size={20} />
-          </div>
-          <div className="font-bold text-slate-900 dark:text-white">{row.original.name}</div>
-        </div>
+        <div className="font-bold text-slate-900 dark:text-white">{row.original.name}</div>
       ),
     },
     {
@@ -104,33 +151,22 @@ export default function BrandModelsPage() {
       cell: ({ row }) => <span className="font-medium text-slate-600 dark:text-slate-300">{row.original.brand_name}</span>,
     },
     {
-      accessorKey: 'products_count',
-      header: 'Catalog Scale',
-      cell: ({ row }) => (
-        <div className="flex items-center gap-2">
-          <div className="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 rounded font-mono font-bold text-xs">
-            {row.original.products_count}
-          </div>
-          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Items</span>
-        </div>
-      ),
-    },
-    {
       accessorKey: 'is_active',
       header: 'Status',
-      cell: ({ row }) => <StatusBadge status={row.original.is_active} />,
+      cell: ({ row }) => {
+        const isActive = row.original.is_active !== false; 
+        return (
+          <span className={`text-xs font-bold ${isActive ? 'text-green-600' : 'text-red-600'}`}>
+            {isActive ? 'Active' : 'Inactive'}
+          </span>
+        );
+      },
     },
     {
       id: 'actions',
       header: 'Actions',
       cell: ({ row }) => (
         <div className="flex items-center gap-1">
-          <button 
-            title="View Related Products"
-            className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-primary rounded-lg transition-all"
-          >
-            <Package size={16} />
-          </button>
           <button 
             onClick={() => handleEdit(row.original)}
             className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-primary rounded-lg transition-all"
@@ -188,7 +224,7 @@ export default function BrandModelsPage() {
         onClose={() => setIsFormOpen(false)}
         initialData={selectedModel}
         onSubmit={handleFormSubmit}
-        brands={BRANDS}
+        brands={brands}
       />
 
       <ConfirmModal 

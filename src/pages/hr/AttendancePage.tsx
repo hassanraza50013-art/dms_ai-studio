@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import api from '../../lib/axiosInstance';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { DataTable } from '../../components/tables/DataTable';
 import { ColumnDef } from '@tanstack/react-table';
@@ -30,10 +31,28 @@ const INITIAL_LOGS = [
 ];
 
 export default function AttendancePage() {
-  const [data, setData] = useState(INITIAL_LOGS);
+  const [data, setData] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [selectedRecord, setSelectedRecord] = useState<any>(undefined);
+
+  const fetchAttendance = async () => {
+    setIsLoading(true);
+    try {
+      const response = await api.get('/hr/attendance');
+      setData(response.data.data || response.data);
+    } catch (error) {
+      console.error('Failed to fetch attendance:', error);
+      toast.error('Failed to load attendance');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchAttendance();
+  }, []);
 
   const handleExport = () => {
     const headers = ['Employee', 'Date', 'Status', 'Check In', 'Check Out'];
@@ -65,25 +84,35 @@ export default function AttendancePage() {
     setIsDeleteOpen(true);
   };
 
-  const confirmDelete = () => {
-    setData(prev => prev.filter(r => r.id !== selectedRecord?.id));
-    toast.success('Attendance record deleted');
-    setIsDeleteOpen(false);
+  const confirmDelete = async () => {
+    if (!selectedRecord) return;
+    try {
+      await api.delete(`/hr/attendance/${selectedRecord.id}`);
+      toast.success('Attendance record deleted');
+      fetchAttendance();
+    } catch (error) {
+      console.error('Delete attendance failed:', error);
+      toast.error('Failed to delete attendance record');
+    } finally {
+      setIsDeleteOpen(false);
+    }
   };
 
-  const handleFormSubmit = (formData: any) => {
-    if (selectedRecord) {
-      setData(prev => prev.map(r => r.id === selectedRecord.id ? { ...r, ...formData } : r));
-      toast.success('Attendance log updated');
-    } else {
-      const newRecord = {
-        ...formData,
-        id: Math.max(0, ...data.map(r => r.id)) + 1,
-      };
-      setData(prev => [newRecord, ...prev]);
-      toast.success('Attendance logged successfully');
+  const handleFormSubmit = async (formData: any) => {
+    try {
+      if (selectedRecord) {
+        await api.put(`/hr/attendance/${selectedRecord.id}`, formData);
+        toast.success('Attendance log updated');
+      } else {
+        await api.post('/hr/attendance', formData);
+        toast.success('Attendance logged successfully');
+      }
+      fetchAttendance();
+      setIsFormOpen(false);
+    } catch (error) {
+      
+      toast.error('Failed to save attendance');
     }
-    setIsFormOpen(false);
   };
 
   const columns: ColumnDef<any>[] = [

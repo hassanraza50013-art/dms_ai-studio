@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import api from '../../lib/axiosInstance';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { DataTable } from '../../components/tables/DataTable';
 import { 
@@ -16,6 +17,10 @@ import {
 import { ColumnDef } from '@tanstack/react-table';
 import { motion } from 'motion/react';
 import { cn } from '../../lib/utils';
+import { EmployeeForm } from '../../components/modules/hr/EmployeeForm';
+import { ConfirmModal } from '../../components/ui/ConfirmModal';
+import toast from 'react-hot-toast';
+import { useSearchParams } from 'react-router-dom';
 
 interface Employee {
   id: number;
@@ -27,25 +32,31 @@ interface Employee {
   joinDate: string;
 }
 
-export const EMPLOYEES: Employee[] = [
-  { id: 1, name: 'Hassan Raza', role: 'Chief Executive', department: 'Executive', email: 'hassan@visionary.com', status: 'ACTIVE', joinDate: '2023-01-01' },
-  { id: 2, name: 'Ahmed Khan', role: 'Logistics Manager', department: 'Operations', email: 'ahmed.k@visionary.com', status: 'ACTIVE', joinDate: '2023-03-15' },
-  { id: 3, name: 'Sara Williams', role: 'Sales Lead', department: 'Distribution', email: 'sara.w@visionary.com', status: 'ON_LEAVE', joinDate: '2023-06-10' },
-  { id: 4, name: 'John Doe', role: 'Procurement Specialist', department: 'Procurement', email: 'john.d@visionary.com', status: 'ACTIVE', joinDate: '2023-11-20' },
-];
-
-import { EmployeeForm } from '../../components/modules/hr/EmployeeForm';
-import { ConfirmModal } from '../../components/ui/ConfirmModal';
-import toast from 'react-hot-toast';
-import { useSearchParams } from 'react-router-dom';
-
 export default function EmployeesPage() {
   const [searchParams] = useSearchParams();
-  const [data, setData] = useState<Employee[]>(EMPLOYEES);
+  const [data, setData] = useState<Employee[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState(searchParams.get('department') || '');
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | undefined>(undefined);
+
+  const fetchEmployees = async () => {
+    setIsLoading(true);
+    try {
+      const response = await api.get('/hr/employees');
+      setData(response.data.data || response.data);
+    } catch (error) {
+       console.error('Failed to fetch employees:', error);
+       toast.error('Failed to load personnel data');
+    } finally {
+       setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchEmployees();
+  }, []);
 
   const handleCreate = () => {
     setSelectedEmployee(undefined);
@@ -62,25 +73,35 @@ export default function EmployeesPage() {
     setIsDeleteOpen(true);
   };
 
-  const confirmDelete = () => {
-    setData(prev => prev.filter(e => e.id !== selectedEmployee?.id));
-    toast.success('Personnel asset discharged from service');
-    setIsDeleteOpen(false);
+  const confirmDelete = async () => {
+    if (!selectedEmployee) return;
+    try {
+      await api.delete(`/hr/employees/${selectedEmployee.id}`);
+      toast.success('Personnel asset discharged from service');
+      fetchEmployees();
+    } catch (error) {
+      console.error('Delete employee failed:', error);
+      toast.error('Failed to discharge personnel');
+    } finally {
+      setIsDeleteOpen(false);
+    }
   };
 
-  const handleFormSubmit = (formData: any) => {
-    if (selectedEmployee) {
-      setData(prev => prev.map(e => e.id === selectedEmployee.id ? { ...e, ...formData } : e));
-      toast.success('Personnel records synchronized successfully');
-    } else {
-      const newEmployee = {
-        ...formData,
-        id: Math.max(...data.map(e => e.id)) + 1,
-      };
-      setData(prev => [newEmployee, ...prev]);
-      toast.success('New personnel successfully enlisted');
+  const handleFormSubmit = async (formData: any) => {
+    try {
+      if (selectedEmployee) {
+        await api.put(`/hr/employees/${selectedEmployee.id}`, formData);
+        toast.success('Personnel records synchronized successfully');
+      } else {
+        await api.post('/hr/employees', formData);
+        toast.success('New personnel successfully enlisted');
+      }
+      fetchEmployees();
+      setIsFormOpen(false);
+    } catch (error) {
+      
+      toast.error('Failed to save personnel data');
     }
-    setIsFormOpen(false);
   };
 
   const columns: ColumnDef<Employee>[] = [

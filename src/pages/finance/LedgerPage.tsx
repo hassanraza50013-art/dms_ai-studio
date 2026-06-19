@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import api from '../../lib/axiosInstance';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { DataTable } from '../../components/tables/DataTable';
 import { FileText, Search, Filter, ArrowUpRight, ArrowDownLeft, Calendar } from 'lucide-react';
@@ -23,7 +24,24 @@ const DUMMY_LEDGER: LedgerEntry[] = [
 ];
 
 export default function LedgerPage() {
-  const [entries] = useState<LedgerEntry[]>(DUMMY_LEDGER);
+  const [entries, setEntries] = useState<LedgerEntry[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  const fetchLedger = async () => {
+    setIsLoading(true);
+    try {
+      const response = await api.get('/accounts/journals');
+      setEntries(response.data.data || response.data);
+    } catch (error) {
+      console.error('Failed to fetch ledger:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchLedger();
+  }, []);
 
   const columns: ColumnDef<LedgerEntry>[] = [
     {
@@ -58,7 +76,7 @@ export default function LedgerPage() {
       header: 'Debit (+)',
       cell: ({ row }) => (
         <div className="font-mono font-bold text-emerald-600 text-sm">
-          {row.original.debit > 0 ? `+${row.original.debit.toLocaleString()}` : '-'}
+          {row.original.debit > 0 ? `+${row.original.debit?.toLocaleString()}` : '-'}
         </div>
       ),
     },
@@ -67,7 +85,7 @@ export default function LedgerPage() {
       header: 'Credit (-)',
       cell: ({ row }) => (
         <div className="font-mono font-bold text-red-600 text-sm">
-          {row.original.credit > 0 ? `-${row.original.credit.toLocaleString()}` : '-'}
+          {row.original.credit > 0 ? `-${row.original.credit?.toLocaleString()}` : '-'}
         </div>
       ),
     },
@@ -76,7 +94,7 @@ export default function LedgerPage() {
       header: 'Running Balance',
       cell: ({ row }) => (
         <div className="font-mono font-black text-slate-900 dark:text-white text-sm bg-slate-50 dark:bg-slate-950 px-2 py-1 rounded-lg">
-          ${row.original.balance.toLocaleString()}
+          ${row.original.balance?.toLocaleString()}
         </div>
       ),
     },

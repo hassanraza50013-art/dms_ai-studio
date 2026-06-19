@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import api from '../../lib/axiosInstance';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { DataTable } from '../../components/tables/DataTable';
 import { StatusBadge } from '../../components/ui/StatusBadge';
@@ -18,14 +19,9 @@ interface FinancialYear {
   is_active: boolean;
 }
 
-const DUMMY_YEARS: FinancialYear[] = [
-  { id: 1, name: 'FY 2024-25', start_date: '2024-07-01', end_date: '2025-06-30', status: 'OPEN', is_active: true },
-  { id: 2, name: 'FY 2023-24', start_date: '2023-07-01', end_date: '2024-06-30', status: 'CLOSED', is_active: false },
-  { id: 3, name: 'FY 2022-23', start_date: '2022-07-01', end_date: '2023-06-30', status: 'CLOSED', is_active: false },
-];
-
 export default function FinancialYearsPage() {
-  const [years, setYears] = useState<FinancialYear[]>(DUMMY_YEARS);
+  const [years, setYears] = useState<FinancialYear[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
@@ -34,6 +30,23 @@ export default function FinancialYearsPage() {
   const [statusFilter, setStatusFilter] = useState<string[]>([]);
   const [selectedRows, setSelectedRows] = useState<FinancialYear[]>([]);
   const [isBulkDeleteOpen, setIsBulkDeleteOpen] = useState(false);
+
+  const fetchYears = async () => {
+    setIsLoading(true);
+    try {
+      const response = await api.get('/financial_years');
+      setYears(response.data.data || response.data);
+    } catch (error) {
+       console.error('Failed to fetch financial years:', error);
+       toast.error('Failed to load financial years');
+    } finally {
+       setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchYears();
+  }, []);
 
   const fyearTemplateCsv = 'data:text/csv;charset=utf-8,Name,Start_Date,End_Date,Status,Is_Active\nFY 2025-26,2025-07-01,2026-06-30,OPEN,true';
 
@@ -59,31 +72,37 @@ export default function FinancialYearsPage() {
     toast.success('Financial Years exported successfully');
   };
 
-  const confirmBulkDelete = () => {
-    const idsToDelete = selectedRows.map(r => r.id);
-    setYears(prev => prev.filter(y => !idsToDelete.includes(y.id)));
-    toast.success(`${selectedRows.length} fiscal periods deprecated`);
-    setSelectedRows([]);
-    setIsBulkDeleteOpen(false);
+  const confirmBulkDelete = async () => {
+    try {
+      await Promise.all(selectedRows.map(r => api.delete(`/financial_years/${r.id}`)));
+      toast.success(`${selectedRows.length} fiscal periods deprecated`);
+      fetchYears();
+    } catch (error) {
+      console.error('Bulk delete failed:', error);
+      toast.error('Some fiscal periods might not have been deleted');
+    } finally {
+      setSelectedRows([]);
+      setIsBulkDeleteOpen(false);
+    }
   };
 
   const handleImport = async (data: any[]) => {
-    return new Promise<void>((resolve) => {
-      setTimeout(() => {
-        const imported = data.map((item, index) => {
-          return {
-            id: Math.max(0, ...years.map(y => y.id)) + index + 1,
-            name: item.name || item.Name || 'Imported FY',
-            start_date: item.start_date || item.Start_Date || '1970-01-01',
-            end_date: item.end_date || item.End_Date || '1970-01-01',
-            status: (item.status || item.Status || 'OPEN') as 'OPEN' | 'CLOSED' | 'FROZEN',
-            is_active: item.Is_Active === 'false' || item.is_active === false ? false : true
-          };
-        });
-        setYears(prev => [...imported, ...prev]);
-        resolve();
-      }, 1500);
-    });
+    try {
+      for (const item of data) {
+         await api.post('/financial_years', {
+            name: item.name || item.Name,
+            start_date: item.start_date || item.Start_Date,
+            end_date: item.end_date || item.End_Date,
+            status: item.status || item.Status || 'OPEN',
+            is_active: item.Is_Active !== 'false' && item.is_active !== false
+         });
+      }
+      toast.success('Financial Years imported successfully');
+      fetchYears();
+    } catch(err) {
+      toast.error('Failed to import some financial years');
+    }
+    setIsImportOpen(false);
   };
 
   const handleCreate = () => {
@@ -101,26 +120,35 @@ export default function FinancialYearsPage() {
     setIsDeleteOpen(true);
   };
 
-  const confirmDelete = () => {
-    setYears(prev => prev.filter(y => y.id !== selectedYear?.id));
-    toast.success('Fiscal period record archived');
-    setIsDeleteOpen(false);
+  const confirmDelete = async () => {
+    if (!selectedYear) return;
+    try {
+      await api.delete(`/financial_years/${selectedYear.id}`);
+      toast.success('Fiscal period record archived');
+      fetchYears();
+    } catch (error) {
+       console.error('Delete year failed:', error);
+       toast.error('Failed to archive fiscal period');
+    } finally {
+      setIsDeleteOpen(false);
+    }
   };
 
-  const handleFormSubmit = (data: any) => {
-    if (selectedYear) {
-      setYears(prev => prev.map(y => y.id === selectedYear.id ? { ...y, ...data, status: data.is_closed ? 'CLOSED' : 'OPEN' } : y));
-      toast.success('Fiscal period updated');
-    } else {
-      const newYear = {
-        ...data,
-        id: Math.max(...years.map(y => y.id)) + 1,
-        status: data.is_closed ? 'CLOSED' : 'OPEN'
-      };
-      setYears(prev => [newYear, ...prev]);
-      toast.success('New fiscal period configured');
+  const handleFormSubmit = async (data: any) => {
+    try {
+      if (selectedYear) {
+        await api.put(`/financial_years/${selectedYear.id}`, data);
+        toast.success('Fiscal period updated');
+      } else {
+        await api.post('/financial_years', data);
+        toast.success('New fiscal period configured');
+      }
+      fetchYears();
+      setIsFormOpen(false);
+    } catch (error) {
+       
+       toast.error('Failed to save fiscal period');
     }
-    setIsFormOpen(false);
   };
 
   const filteredYears = years.filter(y => {

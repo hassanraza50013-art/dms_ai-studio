@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import api from '../../lib/axiosInstance';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { DataTable } from '../../components/tables/DataTable';
 import { ConfirmModal } from '../../components/ui/ConfirmModal';
 import { Edit2, Trash2, Plus, ArrowUpRight, Truck, Package, DollarSign, Clock, CheckCircle2, XCircle } from 'lucide-react';
 import { ColumnDef } from '@tanstack/react-table';
 import toast from 'react-hot-toast';
+import { PurchaseReturnForm } from '../../components/modules/procurement/PurchaseReturnForm';
 
 interface PurchaseReturn {
   id: number;
@@ -17,18 +19,29 @@ interface PurchaseReturn {
   status: 'PENDING' | 'DISPATCHED' | 'COMPLETED' | 'CANCELLED';
 }
 
-const DUMMY_RETURNS: PurchaseReturn[] = [
-  { id: 1, return_number: 'PR-24-001', grn_reference: 'GRN-24-001', supplier: 'Tech Wholesale', date: '2024-05-22', items_count: 5, refund_amount: 1200, status: 'COMPLETED' },
-  { id: 2, return_number: 'PR-24-002', grn_reference: 'GRN-24-032', supplier: 'Zircon Importers', date: '2024-05-25', items_count: 2, refund_amount: 450, status: 'DISPATCHED' },
-];
-
-import { PurchaseReturnForm } from '../../components/modules/procurement/PurchaseReturnForm';
-
 export default function PurchaseReturnsPage() {
-  const [returns, setReturns] = useState<PurchaseReturn[]>(DUMMY_RETURNS);
+  const [returns, setReturns] = useState<PurchaseReturn[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [selectedReturn, setSelectedReturn] = useState<PurchaseReturn | undefined>(undefined);
+
+  const fetchReturns = async () => {
+    setIsLoading(true);
+    try {
+      const response = await api.get('/debit-notes');
+      setReturns(response.data.data || response.data);
+    } catch (error) {
+       console.error('Failed to fetch purchase returns:', error);
+       toast.error('Failed to load purchase returns');
+    } finally {
+       setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchReturns();
+  }, []);
 
   const handleCreate = () => {
     setSelectedReturn(undefined);
@@ -45,25 +58,35 @@ export default function PurchaseReturnsPage() {
     setIsDeleteOpen(true);
   };
 
-  const confirmDelete = () => {
-    setReturns(prev => prev.filter(r => r.id !== selectedReturn?.id));
-    toast.success('Purchase return manifest discarded');
-    setIsDeleteOpen(false);
+  const confirmDelete = async () => {
+    if (!selectedReturn) return;
+    try {
+      await api.delete(`/debit-notes/${selectedReturn.id}`);
+      toast.success('Purchase return manifest discarded');
+      fetchReturns();
+    } catch (error) {
+      console.error('Delete return failed:', error);
+      toast.error('Failed to discard return manifest');
+    } finally {
+      setIsDeleteOpen(false);
+    }
   };
 
-  const handleFormSubmit = (data: any) => {
-    if (selectedReturn) {
-      setReturns(prev => prev.map(r => r.id === selectedReturn.id ? { ...r, ...data } : r));
-      toast.success('Purchase Return updated');
-    } else {
-      const newReturn = {
-        ...data,
-        id: Math.max(0, ...returns.map(r => r.id)) + 1,
-      };
-      setReturns(prev => [newReturn, ...prev]);
-      toast.success('New Purchase Return processed');
+  const handleFormSubmit = async (data: any) => {
+    try {
+      if (selectedReturn) {
+        await api.put(`/debit-notes/${selectedReturn.id}`, data);
+        toast.success('Purchase Return updated');
+      } else {
+        await api.post('/debit-notes', data);
+        toast.success('New Purchase Return processed');
+      }
+      fetchReturns();
+      setIsFormOpen(false);
+    } catch (error) {
+       
+       toast.error('Failed to process Purchase Return');
     }
-    setIsFormOpen(false);
   };
 
   const columns: ColumnDef<PurchaseReturn>[] = [
@@ -101,7 +124,7 @@ export default function PurchaseReturnsPage() {
             <Package size={12} /> {row.original.items_count} Units
           </div>
           <div className="flex items-center gap-0.5 font-bold text-emerald-600 text-[10px]">
-             <DollarSign size={10} /> {row.original.refund_amount.toLocaleString()} Refund
+             <DollarSign size={10} /> {row.original.refund_amount?.toLocaleString()} Refund
           </div>
         </div>
       ),

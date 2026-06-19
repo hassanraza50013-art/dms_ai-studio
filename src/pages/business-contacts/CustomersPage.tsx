@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import api from '../../lib/axiosInstance';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { DataTable } from '../../components/tables/DataTable';
 import { StatusBadge } from '../../components/ui/StatusBadge';
@@ -37,7 +38,8 @@ const CUSTOMER_CATEGORIES = [
 ];
 
 export default function CustomersPage() {
-  const [customers, setCustomers] = useState<Customer[]>(DUMMY_CUSTOMERS);
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
@@ -46,6 +48,23 @@ export default function CustomersPage() {
   const [categoryFilter, setCategoryFilter] = useState<string[]>([]);
   const [selectedRows, setSelectedRows] = useState<Customer[]>([]);
   const [isBulkDeleteOpen, setIsBulkDeleteOpen] = useState(false);
+
+  const fetchCustomers = async () => {
+    setIsLoading(true);
+    try {
+      const response = await api.get('/customers');
+      setCustomers(response.data.data || response.data);
+    } catch (error) {
+       console.error('Failed to fetch customers:', error);
+       toast.error('Failed to load customers');
+    } finally {
+       setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchCustomers();
+  }, []);
 
   const customerTemplateCsv = 'data:text/csv;charset=utf-8,Name,Category,Contact_Person,Contact_No,Email,Address,Receivable_Balance,Status\nTest Customer,Standard Retail,John Doe,+1234567890,john@example.com,123 Main St,0.00,Active';
 
@@ -74,12 +93,18 @@ export default function CustomersPage() {
     toast.success('Customers exported successfully');
   };
 
-  const confirmBulkDelete = () => {
-    const idsToDelete = selectedRows.map(r => r.id);
-    setCustomers(prev => prev.filter(c => !idsToDelete.includes(c.id)));
-    toast.success(`${selectedRows.length} customers removed`);
-    setSelectedRows([]);
-    setIsBulkDeleteOpen(false);
+  const confirmBulkDelete = async () => {
+    try {
+      await Promise.all(selectedRows.map(r => api.delete(`/customers/${r.id}`)));
+      toast.success(`${selectedRows.length} customers removed`);
+      fetchCustomers();
+    } catch (error) {
+      console.error('Bulk delete failed:', error);
+      toast.error('Some customers might not have been deleted');
+    } finally {
+      setSelectedRows([]);
+      setIsBulkDeleteOpen(false);
+    }
   };
 
   const handleCreate = () => {
@@ -97,49 +122,47 @@ export default function CustomersPage() {
     setIsDeleteOpen(true);
   };
 
-  const confirmDelete = () => {
-    setCustomers(prev => prev.filter(c => c.id !== selectedCustomer?.id));
-    toast.success('Customer profile removed');
-    setIsDeleteOpen(false);
+  const confirmDelete = async () => {
+    if (!selectedCustomer) return;
+    try {
+      await api.delete(`/customers/${selectedCustomer.id}`);
+      toast.success('Customer profile removed');
+      fetchCustomers();
+    } catch (error) {
+       console.error('Delete customer failed:', error);
+       toast.error('Failed to remove customer');
+    } finally {
+      setIsDeleteOpen(false);
+    }
   };
 
-  const handleFormSubmit = (data: any) => {
-    const categoryName = CUSTOMER_CATEGORIES.find(c => c.id === data.category_id)?.name || 'General';
-    
-    if (selectedCustomer) {
-      setCustomers(prev => prev.map(c => c.id === selectedCustomer.id ? { ...c, ...data, category_name: categoryName } : c));
-      toast.success('Customer profile synced');
-    } else {
-      const newCustomer = {
-        ...data,
-        id: Math.max(...customers.map(c => c.id)) + 1,
-        category_name: categoryName,
-        receivable_balance: 0.00
-      };
-      setCustomers(prev => [newCustomer, ...prev]);
-      toast.success('Customer registered in system');
+  const handleFormSubmit = async (data: any) => {
+    try {
+      if (selectedCustomer) {
+        await api.put(`/customers/${selectedCustomer.id}`, data);
+        toast.success('Customer profile synced');
+      } else {
+        await api.post('/customers', data);
+        toast.success('Customer registered in system');
+      }
+      fetchCustomers();
+      setIsFormOpen(false);
+    } catch (error) {
+       
+       toast.error('Failed to save customer');
     }
-    setIsFormOpen(false);
   };
 
   const handleImport = async (data: any[]) => {
-    return new Promise<void>((resolve) => {
-      setTimeout(() => {
-        const imported = data.map((item, index) => ({
-          id: Math.max(0, ...customers.map(c => c.id)) + index + 1,
-          name: item.name || item.Name || 'Imported Customer',
-          category_name: item.category_name || item.Category || 'Standard Retail',
-          contact_person: item.contact_person || item.Contact_Person || 'N/A',
-          contact_no: item.contact_no || item.Contact_No || 'N/A',
-          email: item.email || item.Email || '',
-          address: item.address || item.Address || '',
-          receivable_balance: parseFloat(item.receivable_balance || item.Receivable_Balance) || 0.00,
-          is_active: item.Status === 'Inactive' || item.is_active === false ? false : true
-        }));
-        setCustomers(prev => [...imported, ...prev]);
-        resolve();
-      }, 1500);
-    });
+    try {
+      await api.post('/customers/import', { data });
+      toast.success(`${data.length} customers imported`);
+      fetchCustomers();
+      setIsImportOpen(false);
+    } catch (error) {
+      console.error('Import failed:', error);
+      toast.error('Failed to import customers');
+    }
   };
 
   const columns: ColumnDef<Customer>[] = [
@@ -272,7 +295,7 @@ export default function CustomersPage() {
         {[
           { label: 'Active Asset Base', val: customers.length.toString(), icon: UserCheck, color: 'text-secondary' },
           { label: 'Network Revenue', val: '$241k', icon: TrendingUp, color: 'text-emerald-500' },
-          { label: 'Risk Exposure', val: `$${customers.reduce((acc, curr) => acc + curr.receivable_balance, 0).toLocaleString()}`, icon: Wallet, color: 'text-rose-500' },
+          { label: 'Risk Exposure', val: `$${customers.reduce((acc, curr) => acc + curr.receivable_balance, 0)?.toLocaleString()}`, icon: Wallet, color: 'text-rose-500' },
           { label: 'Auth Status', val: 'Secure', icon: ShieldCheck, color: 'text-blue-500' },
         ].map((stat, i) => (
           <motion.div 

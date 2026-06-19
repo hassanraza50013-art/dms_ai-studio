@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import api from '../../lib/axiosInstance';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { DataTable } from '../../components/tables/DataTable';
 import { StatusBadge } from '../../components/ui/StatusBadge';
@@ -29,7 +30,8 @@ const DUMMY_SUPPLIERS: Supplier[] = [
 ];
 
 export default function SuppliersPage() {
-  const [suppliers, setSuppliers] = useState<Supplier[]>(DUMMY_SUPPLIERS);
+  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
@@ -37,6 +39,23 @@ export default function SuppliersPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRows, setSelectedRows] = useState<Supplier[]>([]);
   const [isBulkDeleteOpen, setIsBulkDeleteOpen] = useState(false);
+
+  const fetchSuppliers = async () => {
+    setIsLoading(true);
+    try {
+      const response = await api.get('/suppliers');
+      setSuppliers(response.data.data || response.data);
+    } catch (error) {
+       console.error('Failed to fetch suppliers:', error);
+       toast.error('Failed to load suppliers');
+    } finally {
+       setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchSuppliers();
+  }, []);
 
   const supplierTemplateCsv = 'data:text/csv;charset=utf-8,Name,Contact_Person,Contact_No,Email,Address,Balance,Status\nTest Supplier,Alice Smith,+9876543210,alice@example.com,456 Oak St,0,Active';
 
@@ -64,12 +83,18 @@ export default function SuppliersPage() {
     toast.success('Suppliers exported successfully');
   };
 
-  const confirmBulkDelete = () => {
-    const idsToDelete = selectedRows.map(r => r.id);
-    setSuppliers(prev => prev.filter(s => !idsToDelete.includes(s.id)));
-    toast.success(`${selectedRows.length} suppliers removed`);
-    setSelectedRows([]);
-    setIsBulkDeleteOpen(false);
+  const confirmBulkDelete = async () => {
+    try {
+      await Promise.all(selectedRows.map(r => api.delete(`/suppliers/${r.id}`)));
+      toast.success(`${selectedRows.length} suppliers removed`);
+      fetchSuppliers();
+    } catch (error) {
+      console.error('Bulk delete failed:', error);
+      toast.error('Some suppliers might not have been deleted');
+    } finally {
+      setSelectedRows([]);
+      setIsBulkDeleteOpen(false);
+    }
   };
 
   const handleCreate = () => {
@@ -87,45 +112,47 @@ export default function SuppliersPage() {
     setIsDeleteOpen(true);
   };
 
-  const confirmDelete = () => {
-    setSuppliers(prev => prev.filter(s => s.id !== selectedSupplier?.id));
-    toast.success('Supplier removed successfully');
-    setIsDeleteOpen(false);
+  const confirmDelete = async () => {
+    if (!selectedSupplier) return;
+    try {
+      await api.delete(`/suppliers/${selectedSupplier.id}`);
+      toast.success('Supplier removed successfully');
+      fetchSuppliers();
+    } catch (error) {
+       console.error('Delete supplier failed:', error);
+       toast.error('Failed to remove supplier');
+    } finally {
+      setIsDeleteOpen(false);
+    }
   };
 
-  const handleFormSubmit = (data: any) => {
-    if (selectedSupplier) {
-      setSuppliers(prev => prev.map(s => s.id === selectedSupplier.id ? { ...s, ...data, balance: s.balance } : s));
-      toast.success('Supplier profile updated');
-    } else {
-      const newSupplier = {
-        ...data,
-        id: Math.max(...suppliers.map(s => s.id)) + 1,
-        balance: '$0',
-      };
-      setSuppliers(prev => [newSupplier, ...prev]);
-      toast.success('Supplier registered successfully');
+  const handleFormSubmit = async (data: any) => {
+    try {
+      if (selectedSupplier) {
+        await api.put(`/suppliers/${selectedSupplier.id}`, data);
+        toast.success('Supplier profile updated');
+      } else {
+        await api.post('/suppliers', data);
+        toast.success('Supplier registered successfully');
+      }
+      fetchSuppliers();
+      setIsFormOpen(false);
+    } catch (error) {
+      
+      toast.error('Failed to save supplier data');
     }
-    setIsFormOpen(false);
   };
 
   const handleImport = async (data: any[]) => {
-    return new Promise<void>((resolve) => {
-      setTimeout(() => {
-        const imported = data.map((item, index) => ({
-          id: Math.max(0, ...suppliers.map(s => s.id)) + index + 1,
-          name: item.name || item.Name || 'Imported Vendor',
-          contact_person: item.contact_person || item.Contact_Person || 'N/A',
-          contact_no: item.contact_no || item.Contact_No || 'N/A',
-          email: item.email || item.Email || '',
-          address: item.address || item.Address || '',
-          balance: item.balance || item.Balance || '$0',
-          is_active: item.Status === 'Inactive' || item.is_active === false ? false : true
-        }));
-        setSuppliers(prev => [...imported, ...prev]);
-        resolve();
-      }, 1500);
-    });
+    try {
+      await api.post('/suppliers/import', { data });
+      toast.success(`${data.length} suppliers imported`);
+      fetchSuppliers();
+      setIsImportOpen(false);
+    } catch (error) {
+      console.error('Import failed:', error);
+      toast.error('Failed to import suppliers');
+    }
   };
 
   const columns: ColumnDef<Supplier>[] = [

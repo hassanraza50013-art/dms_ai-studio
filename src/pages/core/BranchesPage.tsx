@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import api from '../../lib/axiosInstance';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { DataTable } from '../../components/tables/DataTable';
 import { StatusBadge } from '../../components/ui/StatusBadge';
@@ -15,7 +16,9 @@ export default function BranchesPage() {
   const [searchParams] = useSearchParams();
   const orgFilterParam = searchParams.get('org');
   
-  const { organizations: DUMMY_ORGS, branches, setBranches, addBranch, updateBranch, deleteBranch } = useCoreStore();
+  const { organizations: DUMMY_ORGS } = useCoreStore();
+  const [branches, setBranches] = useState<Branch[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
@@ -24,6 +27,23 @@ export default function BranchesPage() {
   const [orgFilter, setOrgFilter] = useState<string[]>(orgFilterParam ? [orgFilterParam] : []);
   const [selectedRows, setSelectedRows] = useState<Branch[]>([]);
   const [isBulkDeleteOpen, setIsBulkDeleteOpen] = useState(false);
+
+  const fetchBranches = async () => {
+    setIsLoading(true);
+    try {
+      const response = await api.get('/branches');
+      setBranches(response.data.data || response.data);
+    } catch (error) {
+      console.error('Failed to fetch branches:', error);
+      toast.error('Failed to load branches');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchBranches();
+  }, []);
 
   const branchTemplateCsv = 'data:text/csv;charset=utf-8,Name,Code,Organization_ID,Contact_No,Address,Status\nTest Branch,TB-01,1,+1234567,123 Main St,Active';
 
@@ -50,41 +70,38 @@ export default function BranchesPage() {
     toast.success('Branches exported successfully');
   };
 
-  const confirmBulkDelete = () => {
-    const idsToDelete = selectedRows.map(r => r.id);
-    setBranches(branches.filter(b => !idsToDelete.includes(b.id)));
-    toast.success(`${selectedRows.length} branches removed`);
-    setSelectedRows([]);
-    setIsBulkDeleteOpen(false);
+  const confirmBulkDelete = async () => {
+    try {
+      await Promise.all(selectedRows.map(r => api.delete(`/branches/${r.id}`)));
+      toast.success(`${selectedRows.length} branches removed`);
+      fetchBranches();
+    } catch (error) {
+      console.error('Bulk delete failed:', error);
+      toast.error('Some branches might not have been removed');
+    } finally {
+      setSelectedRows([]);
+      setIsBulkDeleteOpen(false);
+    }
   };
 
   const handleImport = async (data: any[]) => {
-    return new Promise<void>((resolve) => {
-      setTimeout(() => {
-        const imported = data.map((item, index) => {
-          const orgIdStr = item.organization_id || item.Organization_ID || '1';
-          const org = DUMMY_ORGS.find(o => String(o.id) === String(orgIdStr));
-          
-          // Enhanced field matching to catch various possible header names for phone/contact
-          const phoneRaw = item.contact_number || item.Contact_No || item['Contact No'] || item.contact_no || item.Phone || item.phone || item['Phone Number'] || item.Contact || 'N/A';
-          const phoneStr = typeof phoneRaw === 'number' ? `+${phoneRaw}` : phoneRaw;
-
-          return {
-            id: Math.max(0, ...branches.map(b => b.id)) + index + 1,
-            name: item.name || item.Name || 'Imported Branch',
-            code: item.code || item.Code || 'BR-00',
-            organization_id: parseInt(orgIdStr),
-            organization_name: org ? org.name : 'Unknown Org',
-            contact_number: phoneStr,
-            address: item.address || item.Address || '',
-            warehouses_count: 0,
-            is_active: item.Status === 'Inactive' || item.is_active === false ? false : true
-          };
-        });
-        setBranches([...imported, ...branches]);
-        resolve();
-      }, 1500);
-    });
+    try {
+      for (const item of data) {
+         await api.post('/branches', {
+            name: item.name || item.Name,
+            code: item.code || item.Code,
+            organization_id: item.organization_id || item.Organization_ID || 1,
+            contact_number: item.contact_number || item.Contact_No || item.Phone,
+            address: item.address || item.Address,
+            is_active: item.Status !== 'Inactive' && item.is_active !== false
+         });
+      }
+      toast.success('Branches imported successfully');
+      fetchBranches();
+    } catch(err) {
+      toast.error('Failed to import some branches');
+    }
+    setIsImportOpen(false);
   };
 
   const filteredBranches = useMemo(() => {
@@ -97,7 +114,7 @@ export default function BranchesPage() {
       result = result.filter(b => 
         b.name.toLowerCase().includes(q) || 
         b.code.toLowerCase().includes(q) ||
-        b.organization_name.toLowerCase().includes(q)
+        (b.organization_name && b.organization_name.toLowerCase().includes(q))
       );
     }
     return result;
@@ -118,32 +135,35 @@ export default function BranchesPage() {
     setIsDeleteOpen(true);
   };
 
-  const confirmDelete = () => {
-    if (selectedBranch) {
-      deleteBranch(selectedBranch.id);
+  const confirmDelete = async () => {
+    if (!selectedBranch) return;
+    try {
+      await api.delete(`/branches/${selectedBranch.id}`);
       toast.success('Branch removed');
+      fetchBranches();
+    } catch (error) {
+      console.error('Delete branch failed:', error);
+      toast.error('Failed to remove branch');
+    } finally {
       setIsDeleteOpen(false);
     }
   };
 
-  const handleFormSubmit = (data: any) => {
-    const orgName = DUMMY_ORGS.find(o => o.id === parseInt(data.organization_id))?.name || 'Unknown Org';
-    
-    if (selectedBranch) {
-      updateBranch({ ...selectedBranch, ...data, organization_name: orgName, organization_id: parseInt(data.organization_id) });
-      toast.success('Branch updated');
-    } else {
-      const newBranch = {
-        ...data,
-        id: Math.max(0, ...branches.map(b => b.id)) + 1,
-        organization_name: orgName,
-        organization_id: parseInt(data.organization_id),
-        warehouses_count: 0
-      };
-      addBranch(newBranch);
-      toast.success('Branch registered');
+  const handleFormSubmit = async (data: any) => {
+    try {
+      if (selectedBranch) {
+        await api.put(`/branches/${selectedBranch.id}`, data);
+        toast.success('Branch updated');
+      } else {
+        await api.post('/branches', data);
+        toast.success('Branch registered');
+      }
+      fetchBranches();
+      setIsFormOpen(false);
+    } catch (error) {
+       
+       toast.error('Failed to save branch');
     }
-    setIsFormOpen(false);
   };
 
   const columns: ColumnDef<Branch>[] = [

@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import api from '../../lib/axiosInstance';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { DataTable } from '../../components/tables/DataTable';
 import { 
@@ -36,8 +37,25 @@ const MOVEMENTS: StockMovement[] = [
 ];
 
 export default function StockLedgerPage() {
-  const [data] = useState<StockMovement[]>(MOVEMENTS);
+  const [data, setData] = useState<StockMovement[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+
+  const fetchLedger = async () => {
+    setIsLoading(true);
+    try {
+      const response = await api.get('/logistics/ledger');
+      setData(response.data.data || response.data);
+    } catch (error) {
+      console.error('Failed to fetch stock ledger:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchLedger();
+  }, []);
 
   const columns: ColumnDef<StockMovement>[] = [
     {

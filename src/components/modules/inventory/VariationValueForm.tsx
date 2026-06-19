@@ -10,6 +10,7 @@ const valueSchema = z.object({
   values: z.array(z.object({
     id: z.number().optional(),
     value: z.string().min(1, 'Value name is required'),
+    color_code: z.string().optional().nullable(),
     is_active: z.boolean().default(true),
   })).min(1, 'At least one value is required'),
 });
@@ -28,8 +29,8 @@ export function VariationValueForm({ isOpen, onClose, initialData, onSubmit, var
   const { register, control, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<ValueFormValues>({
     resolver: zodResolver(valueSchema) as any,
     defaultValues: initialData 
-      ? { variation_id: String(initialData.variation_id), values: [initialData] } 
-      : { variation_id: '', values: [{ value: '', is_active: true }] }
+      ? { variation_id: String(initialData.variation_id), values: [{...initialData}] } 
+      : { variation_id: '', values: [{ value: '', color_code: '', is_active: true }] }
   });
 
   const { fields, append, remove } = useFieldArray({
@@ -40,8 +41,8 @@ export function VariationValueForm({ isOpen, onClose, initialData, onSubmit, var
   React.useEffect(() => {
     if (isOpen) {
       reset(initialData 
-        ? { variation_id: String(initialData.variation_id), values: [initialData] } 
-        : { variation_id: '', values: [{ value: '', is_active: true }] }
+        ? { variation_id: String(initialData.variation_id), values: [{...initialData}] } 
+        : { variation_id: '', values: [{ value: '', color_code: '', is_active: true }] }
       );
     }
   }, [isOpen, initialData, reset]);
@@ -116,6 +117,22 @@ export function VariationValueForm({ isOpen, onClose, initialData, onSubmit, var
                         {errors.values?.[index]?.value && (
                           <p className="text-[10px] text-danger font-bold mt-1">{errors.values[index]?.value?.message}</p>
                         )}
+                      </div>
+
+                      <div className="flex-1 space-y-1.5">
+                        <label className="sr-only">Color Code</label>
+                        <div className="relative flex items-center">
+                          <input 
+                            type="color" 
+                            {...register(`values.${index}.color_code` as const)} 
+                            className="w-8 h-8 rounded border-none appearance-none cursor-pointer bg-transparent absolute left-2" 
+                          />
+                          <input 
+                            {...register(`values.${index}.color_code` as const)} 
+                            placeholder="#000000" 
+                            className="w-full pl-12 pr-4 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl outline-none focus:ring-2 focus:ring-primary/20 text-sm font-mono uppercase" 
+                          />
+                        </div>
                       </div>
 
                       <div className="flex items-center gap-3 pt-2">

@@ -72,7 +72,7 @@ export default function InventoryValuationPage() {
       header: 'Asset Value (Equity)',
       cell: ({ row }) => (
         <div className="font-mono font-black text-slate-900 dark:text-white">
-          ${row.original.equity.toLocaleString()}
+          ${row.original.equity?.toLocaleString()}
         </div>
       ),
     },
@@ -191,7 +191,7 @@ export default function InventoryValuationPage() {
                    </div>
                    <div>
                       <div className="text-[10px] font-black uppercase tracking-[0.2em] text-indigo-600 dark:text-indigo-400">Total Net Value</div>
-                      <div className="text-3xl font-black font-mono text-slate-900 dark:text-white">${filteredData.reduce((acc, c) => acc + c.equity, 0).toLocaleString()}</div>
+                      <div className="text-3xl font-black font-mono text-slate-900 dark:text-white">${filteredData.reduce((acc, c) => acc + c.equity, 0)?.toLocaleString()}</div>
                    </div>
                 </div>
 

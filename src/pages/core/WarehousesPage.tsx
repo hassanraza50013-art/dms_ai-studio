@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import api from '../../lib/axiosInstance';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { DataTable } from '../../components/tables/DataTable';
 import { StatusBadge } from '../../components/ui/StatusBadge';
@@ -12,7 +13,9 @@ import { cn } from '../../lib/utils';
 import { useCoreStore, WarehouseEntity } from '../../store/coreStore';
 
 export default function WarehousesPage() {
-  const { branches: DUMMY_BRANCHES, warehouses, setWarehouses, addWarehouse, updateWarehouse, deleteWarehouse } = useCoreStore();
+  const { branches: DUMMY_BRANCHES } = useCoreStore();
+  const [warehouses, setWarehouses] = useState<WarehouseEntity[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
@@ -21,6 +24,23 @@ export default function WarehousesPage() {
   const [branchFilter, setBranchFilter] = useState<string[]>([]);
   const [selectedRows, setSelectedRows] = useState<WarehouseEntity[]>([]);
   const [isBulkDeleteOpen, setIsBulkDeleteOpen] = useState(false);
+
+  const fetchWarehouses = async () => {
+    setIsLoading(true);
+    try {
+      const response = await api.get('/warehouses');
+      setWarehouses(response.data.data || response.data);
+    } catch (error) {
+      console.error('Failed to fetch warehouses:', error);
+      toast.error('Failed to load warehouses');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchWarehouses();
+  }, []);
 
   const warehouseTemplateCsv = 'data:text/csv;charset=utf-8,Name,Code,Branch_ID,Address,Status\nTest Warehouse,WH-01,1,123 Main St,Active';
 
@@ -47,42 +67,44 @@ export default function WarehousesPage() {
     toast.success('Warehouses exported successfully');
   };
 
-  const confirmBulkDelete = () => {
-    const idsToDelete = selectedRows.map(r => r.id);
-    setWarehouses(warehouses.filter(w => !idsToDelete.includes(w.id)));
-    toast.success(`${selectedRows.length} warehouses removed`);
-    setSelectedRows([]);
-    setIsBulkDeleteOpen(false);
+  const confirmBulkDelete = async () => {
+    try {
+      await Promise.all(selectedRows.map(r => api.delete(`/warehouses/${r.id}`)));
+      toast.success(`${selectedRows.length} warehouses removed`);
+      fetchWarehouses();
+    } catch (error) {
+      console.error('Bulk delete failed:', error);
+      toast.error('Some warehouses might not have been removed');
+    } finally {
+      setSelectedRows([]);
+      setIsBulkDeleteOpen(false);
+    }
   };
 
   const handleImport = async (data: any[]) => {
-    return new Promise<void>((resolve) => {
-      setTimeout(() => {
-        const imported = data.map((item, index) => {
-          const branchIdStr = item.branch_id || item.Branch_ID || '1';
-          const branch = DUMMY_BRANCHES.find(b => String(b.id) === String(branchIdStr));
-          return {
-            id: Math.max(0, ...warehouses.map(w => w.id)) + index + 1,
-            name: item.name || item.Name || 'Imported Warehouse',
-            code: item.code || item.Code || 'WH-00',
-            branch_id: branchIdStr,
-            branch_name: branch ? branch.name : 'Unknown Branch',
-            address: item.address || item.Address || '',
-            capacity_used: 0,
-            is_active: item.Status === 'Inactive' || item.is_active === false ? false : true
-          };
-        });
-        setWarehouses([...imported, ...warehouses]);
-        resolve();
-      }, 1500);
-    });
+    try {
+      for (const item of data) {
+         await api.post('/warehouses', {
+            name: item.name || item.Name,
+            code: item.code || item.Code,
+            branch_id: item.branch_id || item.Branch_ID || 1,
+            address: item.address || item.Address,
+            is_active: item.Status !== 'Inactive' && item.is_active !== false
+         });
+      }
+      toast.success('Warehouses imported successfully');
+      fetchWarehouses();
+    } catch(err) {
+      toast.error('Failed to import some warehouses');
+    }
+    setIsImportOpen(false);
   };
 
   const filteredWarehouses = warehouses.filter(w => {
     const matchesSearch = w.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
                           w.code.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          w.branch_name.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesBranch = branchFilter.length > 0 ? branchFilter.includes(w.branch_id) : true;
+                          (w.branch_name && w.branch_name.toLowerCase().includes(searchQuery.toLowerCase()));
+    const matchesBranch = branchFilter.length > 0 ? branchFilter.includes(String(w.branch_id)) : true;
     return matchesSearch && matchesBranch;
   });
 
@@ -101,31 +123,35 @@ export default function WarehousesPage() {
     setIsDeleteOpen(true);
   };
 
-  const confirmDelete = () => {
-    if (selectedWarehouse) {
-      deleteWarehouse(selectedWarehouse.id);
+  const confirmDelete = async () => {
+    if (!selectedWarehouse) return;
+    try {
+      await api.delete(`/warehouses/${selectedWarehouse.id}`);
       toast.success('Warehouse removed');
+      fetchWarehouses();
+    } catch (error) {
+      console.error('Delete warehouse failed:', error);
+      toast.error('Failed to remove warehouse');
+    } finally {
       setIsDeleteOpen(false);
     }
   };
 
-  const handleFormSubmit = (data: any) => {
-    const branchName = DUMMY_BRANCHES.find(b => String(b.id) === String(data.branch_id))?.name || 'Unknown Branch';
-
-    if (selectedWarehouse) {
-      updateWarehouse({ ...selectedWarehouse, ...data, branch_name: branchName });
-      toast.success('Warehouse configuration updated');
-    } else {
-      const newWH = {
-        ...data,
-        id: Math.max(0, ...warehouses.map(w => w.id)) + 1,
-        branch_name: branchName,
-        capacity_used: 0
-      };
-      addWarehouse(newWH);
-      toast.success('New warehouse storage provisioned');
+  const handleFormSubmit = async (data: any) => {
+    try {
+      if (selectedWarehouse) {
+        await api.put(`/warehouses/${selectedWarehouse.id}`, data);
+        toast.success('Warehouse configuration updated');
+      } else {
+        await api.post('/warehouses', data);
+        toast.success('New warehouse storage provisioned');
+      }
+      fetchWarehouses();
+      setIsFormOpen(false);
+    } catch (error) {
+       
+       toast.error('Failed to save warehouse');
     }
-    setIsFormOpen(false);
   };
 
   const columns: ColumnDef<WarehouseEntity>[] = [

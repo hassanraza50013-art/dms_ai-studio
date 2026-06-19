@@ -186,7 +186,7 @@ export function SalesOrderForm({ isOpen, onClose, initialData, onSubmit, isReadO
             <div className="px-6 py-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/50">
               <div className="flex flex-col">
                  <span className="text-[10px] font-black uppercase text-slate-400 leading-none mb-1">Gross Conversion Value</span>
-                 <span className="text-xl font-black font-mono text-emerald-600 dark:text-emerald-400">${total.toLocaleString()}</span>
+                 <span className="text-xl font-black font-mono text-emerald-600 dark:text-emerald-400">${total?.toLocaleString()}</span>
               </div>
               <div className="flex items-center gap-3">
                 <button 

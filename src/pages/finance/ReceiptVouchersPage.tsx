@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import api from '../../lib/axiosInstance';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { DataTable } from '../../components/tables/DataTable';
 import { ReceiptVoucherForm } from '../../components/modules/finance/ReceiptVoucherForm';
@@ -30,10 +31,28 @@ const DUMMY_PARTNERS = [
 ];
 
 export default function ReceiptVouchersPage() {
-  const [vouchers, setVouchers] = useState<ReceiptVoucher[]>(DUMMY_VOUCHERS);
+  const [vouchers, setVouchers] = useState<ReceiptVoucher[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [selectedVoucher, setSelectedVoucher] = useState<ReceiptVoucher | undefined>(undefined);
+
+  const fetchVouchers = async () => {
+    setIsLoading(true);
+    try {
+      const response = await api.get('/accounts/receipts');
+      setVouchers(response.data.data || response.data);
+    } catch (error) {
+      console.error('Failed to fetch receipt vouchers:', error);
+      toast.error('Failed to load receipt vouchers');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchVouchers();
+  }, []);
 
   const handleCreate = () => {
     setSelectedVoucher(undefined);
@@ -50,30 +69,35 @@ export default function ReceiptVouchersPage() {
     setIsDeleteOpen(true);
   };
 
-  const confirmDelete = () => {
-    setVouchers(prev => prev.filter(v => v.id !== selectedVoucher?.id));
-    toast.success('Voucher voided. Financial ledger updated.');
-    setIsDeleteOpen(false);
+  const confirmDelete = async () => {
+    if (!selectedVoucher) return;
+    try {
+      await api.delete(`/accounts/receipts/${selectedVoucher.id}`);
+      toast.success('Voucher voided. Financial ledger updated.');
+      fetchVouchers();
+    } catch (error) {
+      console.error('Delete voucher failed:', error);
+      toast.error('Failed to void receipt voucher');
+    } finally {
+      setIsDeleteOpen(false);
+    }
   };
 
-  const handleFormSubmit = (data: any) => {
-    const partnerName = DUMMY_PARTNERS.find(p => p.id === data.partner_id)?.name || data.partner_id;
-    
-    if (selectedVoucher) {
-      setVouchers(prev => prev.map(v => v.id === selectedVoucher.id ? { ...v, ...data, partner_name: partnerName } : v));
-      toast.success('Voucher updated successfully');
-    } else {
-      const newVoucher = {
-        ...data,
-        id: Math.max(0, ...vouchers.map(v => v.id)) + 1,
-        voucher_number: `RV-2024-00${vouchers.length + 1}`,
-        partner_name: partnerName,
-        status: 'POSTED'
-      };
-      setVouchers(prev => [newVoucher, ...prev]);
-      toast.success('Cash receipt posted to ledger');
+  const handleFormSubmit = async (data: any) => {
+    try {
+      if (selectedVoucher) {
+        await api.put(`/accounts/receipts/${selectedVoucher.id}`, data);
+        toast.success('Voucher updated successfully');
+      } else {
+        await api.post('/accounts/receipts', data);
+        toast.success('Cash receipt posted to ledger');
+      }
+      fetchVouchers();
+      setIsFormOpen(false);
+    } catch (error) {
+      
+      toast.error('Failed to save receipt voucher');
     }
-    setIsFormOpen(false);
   };
 
   const columns: ColumnDef<ReceiptVoucher>[] = [
@@ -115,7 +139,7 @@ export default function ReceiptVouchersPage() {
       header: 'Value',
       cell: ({ row }) => (
         <div className="font-mono font-bold text-sm text-emerald-600 dark:text-emerald-400">
-          +${row.original.amount.toLocaleString()}
+          +${row.original.amount?.toLocaleString()}
         </div>
       ),
     },

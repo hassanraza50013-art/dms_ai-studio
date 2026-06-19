@@ -9,7 +9,10 @@ export interface User {
   email: string;
   avatar_url?: string;
   role?: string;
-  created_at: string;
+  created_at?: string;
+  is_active?: boolean;
+  active_context?: any;
+  active_assignments?: any[];
 }
 
 export interface Abilities {

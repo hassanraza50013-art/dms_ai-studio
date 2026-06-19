@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import api from '../../lib/axiosInstance';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { DataTable } from '../../components/tables/DataTable';
 import { StatusBadge } from '../../components/ui/StatusBadge';
@@ -12,7 +13,8 @@ import { useNavigate } from 'react-router-dom';
 import { useCoreStore, Organization } from '../../store/coreStore';
 
 export default function OrganizationsPage() {
-  const { organizations: orgs, setOrganizations: setOrgs, addOrganization, updateOrganization, deleteOrganization } = useCoreStore();
+  const [orgs, setOrgs] = useState<Organization[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
@@ -21,6 +23,23 @@ export default function OrganizationsPage() {
   const [selectedRows, setSelectedRows] = useState<Organization[]>([]);
   const [isBulkDeleteOpen, setIsBulkDeleteOpen] = useState(false);
   const navigate = useNavigate();
+
+  const fetchOrganizations = async () => {
+    setIsLoading(true);
+    try {
+      const response = await api.get('/organizations');
+      setOrgs(response.data.data || response.data);
+    } catch (error) {
+      console.error('Failed to fetch orgs', error);
+      toast.error('Failed to load organizations');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchOrganizations();
+  }, []);
 
   const orgTemplateCsv = 'data:text/csv;charset=utf-8,Name,Short_Name,Registration_No,Website,Status\nTest Organization,TEST,REG-123,https://test.com,Active';
 
@@ -47,30 +66,37 @@ export default function OrganizationsPage() {
     toast.success('Organizations exported successfully');
   };
 
-  const confirmBulkDelete = () => {
-    const idsToDelete = selectedRows.map(r => r.id);
-    setOrgs(orgs.filter(o => !idsToDelete.includes(o.id)));
-    toast.success(`${selectedRows.length} organizations deregistered`);
-    setSelectedRows([]);
-    setIsBulkDeleteOpen(false);
+  const confirmBulkDelete = async () => {
+    try {
+      await Promise.all(selectedRows.map(r => api.delete(`/organizations/${r.id}`)));
+      toast.success(`${selectedRows.length} organizations deregistered`);
+      fetchOrganizations();
+    } catch (error) {
+      console.error('Bulk deregister failed:', error);
+      toast.error('Some organizations might not have been deregistered');
+    } finally {
+      setSelectedRows([]);
+      setIsBulkDeleteOpen(false);
+    }
   };
 
   const handleImport = async (data: any[]) => {
-    return new Promise<void>((resolve) => {
-      setTimeout(() => {
-        const imported = data.map((item, index) => ({
-          id: Math.max(0, ...orgs.map(o => o.id)) + index + 1,
-          name: item.name || item.Name || 'Imported Org',
-          short_name: item.short_name || item.Short_Name || 'ORG',
-          registration_number: item.registration_number || item.Registration_No || 'N/A',
-          website: item.website || item.Website || '',
-          branches_count: 0,
-          is_active: item.Status === 'Inactive' || item.is_active === false ? false : true
-        }));
-        setOrgs([...imported, ...orgs]);
-        resolve();
-      }, 1500);
-    });
+    try {
+      for (const item of data) {
+         await api.post('/organizations', {
+            name: item.name || item.Name,
+            short_name: item.short_name || item.Short_Name,
+            registration_number: item.registration_number || item.Registration_No,
+            website: item.website || item.Website,
+            is_active: item.Status !== 'Inactive' && item.is_active !== false
+         });
+      }
+      toast.success('Organizations imported successfully');
+      fetchOrganizations();
+    } catch(err) {
+      toast.error('Failed to import some organizations');
+    }
+    setIsImportOpen(false);
   };
 
   const handleCreate = () => {
@@ -88,28 +114,35 @@ export default function OrganizationsPage() {
     setIsDeleteOpen(true);
   };
 
-  const confirmDelete = () => {
-    if (selectedOrg) {
-      deleteOrganization(selectedOrg.id);
+  const confirmDelete = async () => {
+    if (!selectedOrg) return;
+    try {
+      await api.delete(`/organizations/${selectedOrg.id}`);
       toast.success('Organization removed');
+      fetchOrganizations();
+    } catch (error) {
+      console.error('Delete organization failed:', error);
+      toast.error('Failed to remove organization');
+    } finally {
       setIsDeleteOpen(false);
     }
   };
 
-  const handleFormSubmit = (data: any) => {
-    if (selectedOrg) {
-      updateOrganization({ ...selectedOrg, ...data });
-      toast.success('Organization details updated');
-    } else {
-      const newOrg = {
-        ...data,
-        id: Math.max(0, ...orgs.map(o => o.id)) + 1,
-        branches_count: 0,
-      };
-      addOrganization(newOrg);
-      toast.success('Organization registered');
+  const handleFormSubmit = async (data: any) => {
+    try {
+      if (selectedOrg) {
+        await api.put(`/organizations/${selectedOrg.id}`, data);
+        toast.success('Organization details updated');
+      } else {
+        await api.post('/organizations', data);
+        toast.success('Organization registered');
+      }
+      fetchOrganizations();
+      setIsFormOpen(false);
+    } catch (error) {
+      
+      toast.error('Failed to save organization');
     }
-    setIsFormOpen(false);
   };
 
   const columns: ColumnDef<Organization>[] = [

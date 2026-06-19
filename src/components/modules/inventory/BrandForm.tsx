@@ -7,8 +7,7 @@ import { motion, AnimatePresence } from 'motion/react';
 
 const brandSchema = z.object({
   name: z.string().min(2, 'Brand name is required'),
-  website: z.string().url('Invalid URL').optional().or(z.literal('')),
-  description: z.string().max(300).optional(),
+  slug: z.string().min(2, 'Slug is required').regex(/^[a-z0-9-]+$/, 'Slug must be lowercase alphanumeric with hyphens'),
   is_active: z.boolean().default(true),
 });
 
@@ -22,14 +21,23 @@ interface BrandFormProps {
 }
 
 export function BrandForm({ isOpen, onClose, initialData, onSubmit }: BrandFormProps) {
-  const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<BrandFormValues>({
+  const { register, handleSubmit, reset, watch, setValue, formState: { errors, isSubmitting } } = useForm<BrandFormValues>({
     resolver: zodResolver(brandSchema) as any,
     defaultValues: initialData || { is_active: true }
   });
 
+  const nameValue = watch('name');
+
+  React.useEffect(() => {
+    if (nameValue && !initialData) {
+      const generatedSlug = nameValue.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+      setValue('slug', generatedSlug, { shouldValidate: true });
+    }
+  }, [nameValue, initialData, setValue]);
+
   React.useEffect(() => {
     if (isOpen) {
-      reset(initialData || { is_active: true, name: '', website: '', description: '' });
+      reset(initialData || { name: '', slug: '', is_active: true });
     }
   }, [isOpen, initialData, reset]);
 
@@ -70,17 +78,12 @@ export function BrandForm({ isOpen, onClose, initialData, onSubmit }: BrandFormP
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">Official Website</label>
+                <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">Slug *</label>
                 <div className="relative">
                   <Globe className="absolute left-3 top-2.5 text-slate-400" size={16} />
-                  <input {...register('website')} placeholder="https://www.brand.com" className="w-full pl-10 pr-4 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl outline-none focus:ring-2 focus:ring-primary/20 text-sm" />
+                  <input {...register('slug')} placeholder="e.g. samsung" className="w-full pl-10 pr-4 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl outline-none focus:ring-2 focus:ring-primary/20 text-sm font-medium" />
                 </div>
-                {errors.website && <p className="text-[10px] text-danger font-bold mt-1">{errors.website.message}</p>}
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">Brand Description</label>
-                <textarea {...register('description')} rows={3} className="w-full px-4 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl outline-none focus:ring-2 focus:ring-primary/20 text-sm resize-none" placeholder="Provide context about the brand..." />
+                {errors.slug && <p className="text-[10px] text-danger font-bold mt-1">{errors.slug.message}</p>}
               </div>
 
               <div className="flex items-center gap-4 p-4 bg-slate-50 dark:bg-slate-800/30 rounded-2xl border border-slate-100 dark:border-slate-800">

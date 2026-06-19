@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import api from '../../lib/axiosInstance';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { DataTable } from '../../components/tables/DataTable';
 import { StatusBadge } from '../../components/ui/StatusBadge';
@@ -22,27 +23,11 @@ interface SystemUser {
   is_active: boolean;
 }
 
-const DUMMY_ROLES = [
-  { id: '1', name: 'Super Admin' },
-  { id: '2', name: 'Branch Manager' },
-  { id: '3', name: 'Sales Representative' },
-  { id: '4', name: 'Warehouse Supervisor' },
-];
-
-const DUMMY_BRANCHES = [
-  { id: '1', name: 'Islamabad Logistics Hub' },
-  { id: '2', name: 'Lahore Distribution Center' },
-  { id: '3', name: 'Karachi Port Facility' },
-];
-
-const DUMMY_USERS: SystemUser[] = [
-  { id: 1, name: 'Hassan Raza', email: 'hassanraza50013@gmail.com', role_id: '1', role_name: 'Super Admin', branch_id: '1', branch_name: 'Head Office', last_login: '2 mins ago', is_active: true },
-  { id: 2, name: 'Zainab Ali', email: 'zainab@dms.pk', role_id: '2', role_name: 'Branch Manager', branch_id: '2', branch_name: 'Lahore Center', last_login: '1 hour ago', is_active: true },
-  { id: 3, name: 'Umar Farooq', email: 'umar@dms.pk', role_id: '3', role_name: 'Sales Representative', branch_id: '1', branch_name: 'Head Office', last_login: 'Yesterday', is_active: false },
-];
-
 export default function UsersPage() {
-  const [users, setUsers] = useState<SystemUser[]>(DUMMY_USERS);
+  const [users, setUsers] = useState<SystemUser[]>([]);
+  const [roles, setRoles] = useState<any[]>([]);
+  const [branches, setBranches] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isReadOnly, setIsReadOnly] = useState(false);
@@ -50,12 +35,49 @@ export default function UsersPage() {
   const [selectedRows, setSelectedRows] = useState<SystemUser[]>([]);
   const [isBulkDeleteOpen, setIsBulkDeleteOpen] = useState(false);
 
-  const confirmBulkDelete = () => {
-    const idsToDelete = selectedRows.map(r => r.id);
-    setUsers(prev => prev.filter(u => !idsToDelete.includes(u.id)));
-    toast.success(`${selectedRows.length} users removed`);
-    setSelectedRows([]);
-    setIsBulkDeleteOpen(false);
+  const fetchDependencies = async () => {
+    try {
+      const [roleRes, branchRes] = await Promise.all([
+        api.get('/rbac/roles'),
+        api.get('/branches')
+      ]);
+      setRoles(roleRes.data.data || roleRes.data);
+      setBranches(branchRes.data.data || branchRes.data);
+    } catch(e) {
+      console.error('Failed to fetch user dependencies');
+    }
+  };
+
+  const fetchUsers = async () => {
+    setIsLoading(true);
+    try {
+      const response = await api.get('/users');
+      setUsers(response.data.data || response.data);
+    } catch (error) {
+      console.error('Failed to fetch users:', error);
+      toast.error('Failed to load users');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchDependencies();
+    fetchUsers();
+  }, []);
+
+  const confirmBulkDelete = async () => {
+    try {
+      await Promise.all(selectedRows.map(r => api.delete(`/users/${r.id}`)));
+      toast.success(`${selectedRows.length} users removed`);
+      fetchUsers();
+    } catch (error) {
+       console.error('Bulk delete failed:', error);
+       toast.error('Some users might not have been removed');
+    } finally {
+      setSelectedRows([]);
+      setIsBulkDeleteOpen(false);
+    }
   };
 
   const handleCreate = () => {
@@ -81,31 +103,35 @@ export default function UsersPage() {
     setIsDeleteOpen(true);
   };
 
-  const confirmDelete = () => {
-    setUsers(prev => prev.filter(u => u.id !== selectedUser?.id));
-    toast.success('User account removed');
-    setIsDeleteOpen(false);
+  const confirmDelete = async () => {
+    if (!selectedUser) return;
+    try {
+      await api.delete(`/users/${selectedUser.id}`);
+      toast.success('User account removed');
+      fetchUsers();
+    } catch (error) {
+       console.error('Delete user failed:', error);
+       toast.error('Failed to remove user account');
+    } finally {
+      setIsDeleteOpen(false);
+    }
   };
 
-  const handleFormSubmit = (data: any) => {
-    const roleName = DUMMY_ROLES.find(r => r.id === data.role_id)?.name || 'User';
-    const branchName = DUMMY_BRANCHES.find(b => b.id === data.branch_id)?.name || 'General';
-
-    if (selectedUser) {
-      setUsers(prev => prev.map(u => u.id === selectedUser.id ? { ...u, ...data, role_name: roleName, branch_name: branchName } : u));
-      toast.success('User profile updated');
-    } else {
-      const newUser = {
-        ...data,
-        id: Math.max(0, ...users.map(u => u.id)) + 1,
-        role_name: roleName,
-        branch_name: branchName,
-        last_login: 'Never'
-      };
-      setUsers(prev => [newUser, ...prev]);
-      toast.success('User provisioned successfully');
+  const handleFormSubmit = async (data: any) => {
+    try {
+      if (selectedUser) {
+        await api.put(`/users/${selectedUser.id}`, data);
+        toast.success('User profile updated');
+      } else {
+        await api.post('/users', data);
+        toast.success('User provisioned successfully');
+      }
+      fetchUsers();
+      setIsFormOpen(false);
+    } catch (error) {
+       
+       toast.error('Failed to save user');
     }
-    setIsFormOpen(false);
   };
 
   const columns: ColumnDef<SystemUser>[] = [
@@ -271,8 +297,8 @@ export default function UsersPage() {
         onClose={() => setIsFormOpen(false)}
         initialData={selectedUser}
         onSubmit={handleFormSubmit}
-        roles={DUMMY_ROLES}
-        branches={DUMMY_BRANCHES}
+        roles={roles}
+        branches={branches}
         isReadOnly={isReadOnly}
       />
 

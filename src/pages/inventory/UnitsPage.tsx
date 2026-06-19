@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import api from '../../lib/axiosInstance';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { DataTable } from '../../components/tables/DataTable';
 import { StatusBadge } from '../../components/ui/StatusBadge';
@@ -16,21 +17,31 @@ interface Unit {
   is_active: boolean;
 }
 
-const DUMMY_UNITS: Unit[] = [
-  { id: 1, name: 'Pieces', short_name: 'pcs', allow_decimal: false, is_active: true },
-  { id: 2, name: 'Kilogram', short_name: 'kg', allow_decimal: true, is_active: true },
-  { id: 3, name: 'Liter', short_name: 'ltr', allow_decimal: true, is_active: true },
-  { id: 4, name: 'Box', short_name: 'box', allow_decimal: false, is_active: true },
-  { id: 5, name: 'Packet', short_name: 'pkt', allow_decimal: false, is_active: true },
-];
-
 export default function UnitsPage() {
-  const [units, setUnits] = useState<Unit[]>(DUMMY_UNITS);
+  const [units, setUnits] = useState<Unit[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [selectedUnit, setSelectedUnit] = useState<Unit | undefined>(undefined);
   const [selectedRows, setSelectedRows] = useState<Unit[]>([]);
   const [isBulkDeleteOpen, setIsBulkDeleteOpen] = useState(false);
+
+  const fetchUnits = async () => {
+    setIsLoading(true);
+    try {
+      const response = await api.get('/units');
+      setUnits(response.data.data || response.data);
+    } catch (error) {
+      console.error('Failed to fetch units:', error);
+      toast.error('Failed to load units');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchUnits();
+  }, []);
 
   const handleCreate = () => {
     setSelectedUnit(undefined);
@@ -47,33 +58,56 @@ export default function UnitsPage() {
     setIsDeleteOpen(true);
   };
 
-  const confirmDelete = () => {
-    setUnits(prev => prev.filter(u => u.id !== selectedUnit?.id));
-    toast.success('Unit of measure removed');
-    setIsDeleteOpen(false);
-  };
-
-  const confirmBulkDelete = () => {
-    const idsToDelete = selectedRows.map(r => r.id);
-    setUnits(prev => prev.filter(u => !idsToDelete.includes(u.id)));
-    toast.success(`${selectedRows.length} units removed from catalog`);
-    setSelectedRows([]);
-    setIsBulkDeleteOpen(false);
-  };
-
-  const handleFormSubmit = (data: any) => {
-    if (selectedUnit) {
-      setUnits(prev => prev.map(u => u.id === selectedUnit.id ? { ...u, ...data } : u));
-      toast.success('Unit measurements updated');
-    } else {
-      const newUnit = {
-        ...data,
-        id: Math.max(...units.map(u => u.id)) + 1
-      };
-      setUnits(prev => [newUnit, ...prev]);
-      toast.success('New unit added successfully');
+  const confirmDelete = async () => {
+    if (!selectedUnit) return;
+    try {
+      await api.delete(`/units/${selectedUnit.id}`);
+      toast.success('Unit of measure removed');
+      fetchUnits();
+    } catch (error) {
+      console.error('Delete unit failed:', error);
+      toast.error('Failed to remove unit');
+    } finally {
+      setIsDeleteOpen(false);
     }
-    setIsFormOpen(false);
+  };
+
+  const confirmBulkDelete = async () => {
+    try {
+      await Promise.all(selectedRows.map(r => api.delete(`/units/${r.id}`)));
+      toast.success(`${selectedRows.length} units removed from catalog`);
+      fetchUnits();
+    } catch (error) {
+      console.error('Bulk delete failed:', error);
+      toast.error('Some units might not have been removed');
+    } finally {
+      setSelectedRows([]);
+      setIsBulkDeleteOpen(false);
+    }
+  };
+
+  const handleFormSubmit = async (data: any) => {
+    try {
+      if (selectedUnit) {
+        await api.put(`/units/${selectedUnit.id}`, data);
+        toast.success('Unit measurements updated');
+      } else {
+        await api.post('/units', data);
+        toast.success('New unit added successfully');
+      }
+      fetchUnits();
+      setIsFormOpen(false);
+    } catch (error: any) {
+      
+      if (error.response?.data?.errors) {
+        const errorMessages = Object.values(error.response.data.errors).flat().join(', ');
+        toast.error(errorMessages || 'Failed to save');
+      } else if (error.response?.data?.message) {
+        toast.error(error.response.data.message);
+      } else {
+        toast.error('Failed to save. Please check inputs.');
+      }
+    }
   };
 
   const columns: ColumnDef<Unit>[] = [

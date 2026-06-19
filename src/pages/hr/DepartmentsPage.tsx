@@ -1,27 +1,36 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import api from '../../lib/axiosInstance';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Briefcase, Users, Layers, MoreVertical, Plus, Edit2, Trash2 } from 'lucide-react';
 import { DepartmentForm } from '../../components/modules/hr/DepartmentForm';
 import { ConfirmModal } from '../../components/ui/ConfirmModal';
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
-import { EMPLOYEES } from './EmployeesPage';
-
-const INITIAL_DEPARTMENTS = [
-  { id: 1, name: 'Executive', head: 'Hassan Raza', members: 5, color: 'bg-slate-900', iconColor: 'text-white' },
-  { id: 2, name: 'Operations', head: 'Ahmed Khan', members: 42, color: 'bg-blue-500', iconColor: 'text-blue-100' },
-  { id: 3, name: 'Distribution', head: 'Sara Williams', members: 28, color: 'bg-emerald-500', iconColor: 'text-emerald-100' },
-  { id: 4, name: 'Finance', head: 'Farhan Zaidi', members: 12, color: 'bg-teal-500', iconColor: 'text-teal-100' },
-  { id: 5, name: 'Procurement', head: 'John Doe', members: 15, color: 'bg-orange-500', iconColor: 'text-orange-100' },
-  { id: 6, name: 'human Resources', head: 'Maria S.', members: 8, color: 'bg-pink-500', iconColor: 'text-pink-100' },
-];
 
 export default function DepartmentsPage() {
   const navigate = useNavigate();
-  const [departments, setDepartments] = useState(INITIAL_DEPARTMENTS);
+  const [departments, setDepartments] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [selectedDept, setSelectedDept] = useState<any>(undefined);
+
+  const fetchDepartments = async () => {
+    setIsLoading(true);
+    try {
+      const response = await api.get('/hr/departments');
+      setDepartments(response.data.data || response.data);
+    } catch (error) {
+       console.error('Failed to fetch departments:', error);
+       toast.error('Failed to load departments');
+    } finally {
+       setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchDepartments();
+  }, []);
 
   const handleCreate = () => {
     setSelectedDept(undefined);
@@ -38,30 +47,35 @@ export default function DepartmentsPage() {
     setIsDeleteOpen(true);
   };
 
-  const confirmDelete = () => {
-    setDepartments(prev => prev.filter(d => d.id !== selectedDept?.id));
-    toast.success('Department removed successfully');
-    setIsDeleteOpen(false);
+  const confirmDelete = async () => {
+    if (!selectedDept) return;
+    try {
+      await api.delete(`/hr/departments/${selectedDept.id}`);
+      toast.success('Department removed successfully');
+      fetchDepartments();
+    } catch (error) {
+      console.error('Delete department failed:', error);
+      toast.error('Failed to remove department');
+    } finally {
+      setIsDeleteOpen(false);
+    }
   };
 
-  const handleFormSubmit = (data: any) => {
-    if (selectedDept) {
-      setDepartments(prev => prev.map(d => d.id === selectedDept.id ? { ...d, ...data } : d));
-      toast.success('Department updated successfully');
-    } else {
-      const colors = ['bg-indigo-500', 'bg-violet-500', 'bg-fuchsia-500', 'bg-rose-500'];
-      const iconColors = ['text-indigo-100', 'text-violet-100', 'text-fuchsia-100', 'text-rose-100'];
-      const r = Math.floor(Math.random() * colors.length);
-      const newDept = {
-        ...data,
-        id: Math.max(0, ...departments.map(d => d.id)) + 1,
-        color: colors[r],
-        iconColor: iconColors[r]
-      };
-      setDepartments(prev => [...prev, newDept]);
-      toast.success('Department created successfully');
+  const handleFormSubmit = async (data: any) => {
+    try {
+      if (selectedDept) {
+        await api.put(`/hr/departments/${selectedDept.id}`, data);
+        toast.success('Department updated successfully');
+      } else {
+        await api.post('/hr/departments', data);
+        toast.success('Department created successfully');
+      }
+      fetchDepartments();
+      setIsFormOpen(false);
+    } catch (error) {
+      
+      toast.error('Failed to save department');
     }
-    setIsFormOpen(false);
   };
 
   return (
@@ -82,7 +96,9 @@ export default function DepartmentsPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {departments.map((dept) => {
-          const actualMembers = EMPLOYEES.filter(e => e.department.toLowerCase() === dept.name.toLowerCase()).length;
+          const actualMembers = dept.members || 0;
+          const color = dept.color || 'bg-slate-900';
+          const iconColor = dept.iconColor || 'text-white';
           return (
           <div 
             key={dept.id} 
@@ -91,7 +107,7 @@ export default function DepartmentsPage() {
           >
              <div className="relative z-10">
                 <div className="flex items-center justify-between mb-8">
-                   <div className={`w-14 h-14 rounded-2xl ${dept.color} ${dept.iconColor} flex items-center justify-center shadow-lg`}>
+                   <div className={`w-14 h-14 rounded-2xl ${color} ${iconColor} flex items-center justify-center shadow-lg`}>
                       <Briefcase size={28} />
                    </div>
                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -122,7 +138,7 @@ export default function DepartmentsPage() {
              </div>
 
              {/* Background Decoration */}
-             <div className={`absolute top-0 right-0 w-32 h-32 ${dept.color} opacity-[0.03] rounded-full -translate-y-1/2 translate-x-1/2 blur-2xl group-hover:opacity-10 transition-opacity`} />
+             <div className={`absolute top-0 right-0 w-32 h-32 ${color} opacity-[0.03] rounded-full -translate-y-1/2 translate-x-1/2 blur-2xl group-hover:opacity-10 transition-opacity`} />
           </div>
         )})}
       </div>

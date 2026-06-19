@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import api from '../../lib/axiosInstance';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { DataTable } from '../../components/tables/DataTable';
 import { ConfirmModal } from '../../components/ui/ConfirmModal';
@@ -7,6 +8,7 @@ import { ColumnDef } from '@tanstack/react-table';
 import toast from 'react-hot-toast';
 import { motion } from 'motion/react';
 import { cn } from '../../lib/utils';
+import { InvoiceForm } from '../../components/modules/distribution/InvoiceForm';
 
 interface Invoice {
   id: number;
@@ -20,22 +22,31 @@ interface Invoice {
   status: 'PAID' | 'PARTIAL' | 'UNPAID' | 'OVERDUE' | 'VOID';
 }
 
-const DUMMY_INVOICES: Invoice[] = [
-  { id: 1, invoice_number: 'INV-2024-001', order_reference: 'SO-2024-008', customer: 'Metro Wholesale', date: '2024-05-20', due_date: '2024-06-20', total_amount: 15400, paid_amount: 15400, status: 'PAID' },
-  { id: 2, invoice_number: 'INV-2024-002', order_reference: 'SO-2024-012', customer: 'SuperMart Retail', date: '2024-05-22', due_date: '2024-06-22', total_amount: 8200, paid_amount: 4000, status: 'PARTIAL' },
-  { id: 3, invoice_number: 'INV-2024-003', order_reference: 'SO-2024-015', customer: 'Urban Mart', date: '2024-05-25', due_date: '2024-06-15', total_amount: 1200, paid_amount: 0, status: 'UNPAID' },
-  { id: 4, invoice_number: 'INV-2024-004', order_reference: 'SO-2024-002', customer: 'Zeeshan Traders', date: '2024-05-01', due_date: '2024-05-15', total_amount: 5500, paid_amount: 0, status: 'OVERDUE' },
-];
-
-import { InvoiceForm } from '../../components/modules/distribution/InvoiceForm';
-
 export default function InvoicesPage() {
-  const [invoices, setInvoices] = useState<Invoice[]>(DUMMY_INVOICES);
+  const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isReadOnly, setIsReadOnly] = useState(false);
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | undefined>(undefined);
   const [searchQuery, setSearchQuery] = useState('');
+
+  const fetchInvoices = async () => {
+    setIsLoading(true);
+    try {
+      const response = await api.get('/invoices');
+      setInvoices(response.data.data || response.data);
+    } catch (error) {
+       console.error('Failed to fetch invoices:', error);
+       toast.error('Failed to load invoices');
+    } finally {
+       setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchInvoices();
+  }, []);
 
   const handleCreate = () => {
     setSelectedInvoice(undefined);
@@ -60,25 +71,35 @@ export default function InvoicesPage() {
     setIsDeleteOpen(true);
   };
 
-  const confirmDelete = () => {
-    setInvoices(prev => prev.filter(i => i.id !== selectedInvoice?.id));
-    toast.success('Invoice record voided. Financial adjustment logged.');
-    setIsDeleteOpen(false);
+  const confirmDelete = async () => {
+    if (!selectedInvoice) return;
+    try {
+      await api.delete(`/invoices/${selectedInvoice.id}`);
+      toast.success('Invoice record voided. Financial adjustment logged.');
+      fetchInvoices();
+    } catch (error) {
+      console.error('Delete invoice failed:', error);
+      toast.error('Failed to void invoice');
+    } finally {
+      setIsDeleteOpen(false);
+    }
   };
   
-  const handleFormSubmit = (data: any) => {
-    if (selectedInvoice) {
-      setInvoices(prev => prev.map(i => i.id === selectedInvoice.id ? { ...i, ...data } : i));
-      toast.success('Invoice updated successfully');
-    } else {
-      const newInvoice = {
-        ...data,
-        id: Math.max(0, ...invoices.map(i => i.id)) + 1
-      };
-      setInvoices(prev => [newInvoice, ...prev]);
-      toast.success('New invoice created');
+  const handleFormSubmit = async (data: any) => {
+    try {
+      if (selectedInvoice) {
+        await api.put(`/invoices/${selectedInvoice.id}`, data);
+        toast.success('Invoice updated successfully');
+      } else {
+        await api.post('/invoices', data);
+        toast.success('New invoice created');
+      }
+      fetchInvoices();
+      setIsFormOpen(false);
+    } catch(error) {
+       
+       toast.error('Failed to save invoice');
     }
-    setIsFormOpen(false);
   };
 
   const columns: ColumnDef<Invoice>[] = [
@@ -141,7 +162,7 @@ export default function InvoicesPage() {
             <div className="flex items-center justify-between gap-4">
               <div className="font-mono text-base font-black text-slate-900 dark:text-white flex items-center">
                 <DollarSign size={14} className="text-slate-400" />
-                {row.original.total_amount.toLocaleString()}
+                {row.original.total_amount?.toLocaleString()}
               </div>
               <div className="text-[10px] font-black text-slate-400 uppercase opacity-60">USD</div>
             </div>

@@ -31,7 +31,7 @@ export default function UserProfilePage() {
           <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] p-8 border border-slate-100 dark:border-slate-800 text-center relative overflow-hidden group">
             <div className="relative z-10">
               <div className="w-32 h-32 rounded-[2.5rem] bg-slate-900 text-white flex items-center justify-center text-4xl font-black mx-auto mb-6 shadow-2xl group-hover:scale-105 transition-transform duration-500">
-                {user?.name.split(' ').map(n => n.charAt(0)).join('')}
+                {(user?.name || 'User').split(' ').map(n => n.charAt(0)).join('')}
               </div>
               <h3 className="text-xl font-bold mb-1">{user?.name}</h3>
               <p className="text-xs font-bold text-slate-400 uppercase tracking-[0.2em]">{user?.role || 'Enterprise User'}</p>

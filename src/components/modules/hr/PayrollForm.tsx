@@ -112,7 +112,7 @@ export function PayrollForm({ isOpen, onClose, initialData, onSubmit }: PayrollF
 
               <div className="flex items-center justify-between p-4 bg-slate-100 dark:bg-slate-800 rounded-xl mb-4">
                 <span className="text-sm font-bold uppercase">Net Payable</span>
-                <span className="text-xl font-black font-mono">${net.toLocaleString()}</span>
+                <span className="text-xl font-black font-mono">${net?.toLocaleString()}</span>
               </div>
 
               <div className="space-y-1.5">

@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import api from '../../lib/axiosInstance';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { DataTable } from '../../components/tables/DataTable';
 import { StatusBadge } from '../../components/ui/StatusBadge';
@@ -18,18 +19,29 @@ interface PriceList {
   is_active: boolean;
 }
 
-const DUMMY_PRICE_LISTS: PriceList[] = [
-  { id: 1, name: 'Standard Retail Price', currency: 'USD', items_count: 450, valid_from: '2024-01-01', valid_to: '2024-12-31', is_active: true },
-  { id: 2, name: 'Wholesale Tier A', currency: 'USD', items_count: 412, valid_from: '2024-01-01', valid_to: '2024-12-31', is_active: true },
-  { id: 3, name: 'Flash Sale Promo', currency: 'USD', items_count: 12, valid_from: '2024-05-01', valid_to: '2024-05-31', is_active: true },
-  { id: 4, name: 'Legacy Pricing 2023', currency: 'USD', items_count: 280, valid_from: '2023-01-01', valid_to: '2023-12-31', is_active: false },
-];
-
 export default function PriceListsPage() {
-  const [priceLists, setPriceLists] = useState<PriceList[]>(DUMMY_PRICE_LISTS);
+  const [priceLists, setPriceLists] = useState<PriceList[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [selectedPriceList, setSelectedPriceList] = useState<PriceList | undefined>(undefined);
+
+  const fetchPriceLists = async () => {
+    setIsLoading(true);
+    try {
+      const response = await api.get('/price_lists');
+      setPriceLists(response.data.data || response.data);
+    } catch (error) {
+      console.error('Failed to fetch price lists:', error);
+      toast.error('Failed to load price lists');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchPriceLists();
+  }, []);
 
   const handleCreate = () => {
     setSelectedPriceList(undefined);
@@ -46,26 +58,42 @@ export default function PriceListsPage() {
     setIsDeleteOpen(true);
   };
 
-  const confirmDelete = () => {
-    setPriceLists(prev => prev.filter(l => l.id !== selectedPriceList?.id));
-    toast.success('Price list removed');
-    setIsDeleteOpen(false);
+  const confirmDelete = async () => {
+    if (!selectedPriceList) return;
+    try {
+      await api.delete(`/price_lists/${selectedPriceList.id}`);
+      toast.success('Price list removed');
+      fetchPriceLists();
+    } catch (error) {
+       console.error('Delete price list failed:', error);
+       toast.error('Failed to remove price list');
+    } finally {
+      setIsDeleteOpen(false);
+    }
   };
 
-  const handleFormSubmit = (data: any) => {
-    if (selectedPriceList) {
-      setPriceLists(prev => prev.map(l => l.id === selectedPriceList.id ? { ...l, ...data } : l));
-      toast.success('Price list configuration updated');
-    } else {
-      const newList = {
-        ...data,
-        id: Math.max(...priceLists.map(l => l.id)) + 1,
-        items_count: 0
-      };
-      setPriceLists(prev => [newList, ...prev]);
-      toast.success('New price list initialized');
+  const handleFormSubmit = async (data: any) => {
+    try {
+      if (selectedPriceList) {
+        await api.put(`/price_lists/${selectedPriceList.id}`, data);
+        toast.success('Price list configuration updated');
+      } else {
+        await api.post('/price_lists', data);
+        toast.success('New price list initialized');
+      }
+      fetchPriceLists();
+      setIsFormOpen(false);
+    } catch (error: any) {
+       
+       if (error.response?.data?.errors) {
+        const errorMessages = Object.values(error.response.data.errors).flat().join(', ');
+        toast.error(errorMessages || 'Failed to save');
+      } else if (error.response?.data?.message) {
+        toast.error(error.response.data.message);
+      } else {
+        toast.error('Failed to save. Please check inputs.');
+      }
     }
-    setIsFormOpen(false);
   };
 
   const columns: ColumnDef<PriceList>[] = [

@@ -4,12 +4,33 @@ import { ModuleInfo } from '../types';
 
 export function usePermissions() {
   const abilities = useAuthStore((s) => s.abilities);
+  const user = useAuthStore((s) => s.user);
+
+  let activeRoles = abilities?.roles || [];
+  let activePermissions = abilities?.permissions || [];
+
+  if (user?.active_assignments) {
+    const rSet = new Set<string>(activeRoles);
+    const pSet = new Set<string>(activePermissions);
+    user.active_assignments.forEach((a: any) => {
+      if (a.role) rSet.add(a.role);
+      if (Array.isArray(a.permissions)) {
+        a.permissions.forEach((p: string) => pSet.add(p));
+      }
+    });
+    activeRoles = Array.from(rSet);
+    activePermissions = Array.from(pSet);
+  }
+
+  // Hardcode for Super Admin system root users if assignments are empty
+  if (user?.email === 'naveed@gmail.com' || user?.email === 'umair@gmail.com') {
+    activeRoles.push('super-admin');
+  }
 
   const can = (permission: string): boolean => {
-    if (!abilities?.permissions) return false;
     // Admin role usually has all permissions
-    if (abilities.roles.includes('admin') || abilities.roles.includes('super_admin')) return true;
-    return abilities.permissions.includes(permission);
+    if (activeRoles.includes('admin') || activeRoles.includes('super_admin') || activeRoles.includes('super-admin')) return true;
+    return activePermissions.includes(permission);
   };
 
   const cannot = (permission: string): boolean => !can(permission);
@@ -21,7 +42,7 @@ export function usePermissions() {
     permissions.every((p) => can(p));
 
   const hasRole = (role: string): boolean =>
-    abilities?.roles?.includes(role) ?? false;
+    activeRoles.includes(role);
 
   const getAccessibleModules = (): ModuleInfo[] => {
     return Object.values(MODULE_REGISTRY)

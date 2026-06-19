@@ -1,27 +1,40 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import api from '../../lib/axiosInstance';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { DataTable } from '../../components/tables/DataTable';
 import { ShieldCheck, Lock, Search, Filter } from 'lucide-react';
 import { ColumnDef } from '@tanstack/react-table';
+import toast from 'react-hot-toast';
 
 interface Permission {
-  id: string;
+  id: string | number;
   name: string;
   description: string;
   module: string;
   impact_level: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 }
 
-const SYSTEM_PERMISSIONS: Permission[] = [
-  { id: 'org_manage', name: 'Organization Lifecycle', description: 'Ability to modify company identity and legal settings.', module: 'Core', impact_level: 'CRITICAL' },
-  { id: 'inv_delete', name: 'Atomic Stock Depletion', description: 'Hard removal of products and inventory records.', module: 'Inventory', impact_level: 'HIGH' },
-  { id: 'sales_discount', name: 'Discretionary Discounting', description: 'Applying manual price reductions during invoicing.', module: 'Sales', impact_level: 'MEDIUM' },
-  { id: 'rbac_edit', name: 'Policy Orchestration', description: 'Modifying security roles and permission matrix.', module: 'RBAC', impact_level: 'CRITICAL' },
-  { id: 'fin_ledger_view', name: 'Financial Transparency', description: 'Access to general ledger and trial balance reports.', module: 'Finance', impact_level: 'HIGH' },
-];
-
 export default function PermissionsPage() {
+  const [permissions, setPermissions] = useState<Permission[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
+
+  const fetchPermissions = async () => {
+    setIsLoading(true);
+    try {
+      const response = await api.get('/rbac/permissions');
+      setPermissions(response.data.data || response.data);
+    } catch (error) {
+      console.error('Failed to fetch permissions:', error);
+      toast.error('Failed to load permissions');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchPermissions();
+  }, []);
 
   const columns: ColumnDef<Permission>[] = [
     {
@@ -97,14 +110,14 @@ export default function PermissionsPage() {
         <div className="flex items-center gap-4 p-2 px-4 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-100 dark:border-slate-700">
           <ShieldCheck size={18} className="text-secondary" />
           <div className="text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-widest">
-            Total System Entry Points: {SYSTEM_PERMISSIONS.length}
+            Total System Entry Points: {permissions.length}
           </div>
         </div>
       </div>
 
       <DataTable 
         columns={columns} 
-        data={SYSTEM_PERMISSIONS} 
+        data={permissions.filter(p => p.name?.toLowerCase().includes(searchQuery.toLowerCase()) || p.id?.toString().toLowerCase().includes(searchQuery.toLowerCase()))} 
       />
     </div>
   );

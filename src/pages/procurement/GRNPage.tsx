@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import api from '../../lib/axiosInstance';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { DataTable } from '../../components/tables/DataTable';
 import { ConfirmModal } from '../../components/ui/ConfirmModal';
 import { Edit2, Trash2, Plus, ArrowDownLeft, Truck, Warehouse, Calendar, CheckCircle2, ShieldEllipsis, Package } from 'lucide-react';
 import { ColumnDef } from '@tanstack/react-table';
 import toast from 'react-hot-toast';
+import { GoodsReceiveForm } from '../../components/modules/procurement/GoodsReceiveForm';
 
 interface GRN {
   id: number;
@@ -17,19 +19,29 @@ interface GRN {
   status: 'PENDING_QA' | 'VERIFIED' | 'REJECTED';
 }
 
-const DUMMY_GRNS: GRN[] = [
-  { id: 1, grn_number: 'GRN-24-001', po_reference: 'PO-2024-102', supplier: 'Tech Wholesale', warehouse: 'Karachi HQ Main', date: '2024-05-20', items_received: 450, status: 'VERIFIED' },
-  { id: 2, grn_number: 'GRN-24-002', po_reference: 'PO-2024-105', supplier: 'Zircon Importers', warehouse: 'Lahore Mini Store', date: '2024-05-24', items_received: 24, status: 'PENDING_QA' },
-  { id: 3, grn_number: 'GRN-24-003', po_reference: 'PO-2024-106', supplier: 'Pak Packaging', warehouse: 'Karachi HQ Main', date: '2024-05-26', items_received: 1000, status: 'VERIFIED' },
-];
-
-import { GoodsReceiveForm } from '../../components/modules/procurement/GoodsReceiveForm';
-
 export default function GRNPage() {
-  const [grns, setGrns] = useState<GRN[]>(DUMMY_GRNS);
+  const [grns, setGrns] = useState<GRN[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [selectedGRN, setSelectedGRN] = useState<GRN | undefined>(undefined);
+
+  const fetchGRNs = async () => {
+    setIsLoading(true);
+    try {
+      const response = await api.get('/receipt-notes');
+      setGrns(response.data.data || response.data);
+    } catch (error) {
+       console.error('Failed to fetch GRNs:', error);
+       toast.error('Failed to load goods receipt notes');
+    } finally {
+       setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchGRNs();
+  }, []);
 
   const handleCreate = () => {
     setSelectedGRN(undefined);
@@ -46,25 +58,35 @@ export default function GRNPage() {
     setIsDeleteOpen(true);
   };
 
-  const confirmDelete = () => {
-    setGrns(prev => prev.filter(g => g.id !== selectedGRN?.id));
-    toast.success('Goods Receipt Note deleted. Inventory variance logged.');
-    setIsDeleteOpen(false);
+  const confirmDelete = async () => {
+    if (!selectedGRN) return;
+    try {
+      await api.delete(`/receipt-notes/${selectedGRN.id}`);
+      toast.success('Goods Receipt Note deleted. Inventory variance logged.');
+      fetchGRNs();
+    } catch (error) {
+      console.error('Delete GRN failed:', error);
+      toast.error('Failed to void goods receipt note');
+    } finally {
+      setIsDeleteOpen(false);
+    }
   };
 
-  const handleFormSubmit = (data: any) => {
-    if (selectedGRN) {
-      setGrns(prev => prev.map(g => g.id === selectedGRN.id ? { ...g, ...data } : g));
-      toast.success('Goods Receipt Note updated');
-    } else {
-      const newGRN = {
-        ...data,
-        id: Math.max(0, ...grns.map(g => g.id)) + 1,
-      };
-      setGrns(prev => [newGRN, ...prev]);
-      toast.success('New Goods Receipt Note processed');
+  const handleFormSubmit = async (data: any) => {
+    try {
+      if (selectedGRN) {
+        await api.put(`/receipt-notes/${selectedGRN.id}`, data);
+        toast.success('Goods Receipt Note updated');
+      } else {
+        await api.post('/receipt-notes', data);
+        toast.success('New Goods Receipt Note processed');
+      }
+      fetchGRNs();
+      setIsFormOpen(false);
+    } catch (error) {
+       
+       toast.error('Failed to process Goods Receipt Note');
     }
-    setIsFormOpen(false);
   };
 
   const columns: ColumnDef<GRN>[] = [
@@ -109,7 +131,7 @@ export default function GRNPage() {
       cell: ({ row }) => (
         <div className="flex items-center gap-1.5 font-mono text-xs font-bold text-slate-600">
           <Package size={12} className="text-slate-400" />
-          {row.original.items_received.toLocaleString()} Units
+          {row.original.items_received?.toLocaleString()} Units
         </div>
       ),
     },

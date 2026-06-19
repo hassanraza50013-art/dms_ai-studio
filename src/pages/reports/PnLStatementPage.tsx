@@ -103,7 +103,7 @@ export default function PnLStatementPage() {
               </div>
               <div>
                  <div className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Total Revenue</div>
-                 <div className="text-3xl font-black font-mono">${totalRevenue.toLocaleString()}</div>
+                 <div className="text-3xl font-black font-mono">${totalRevenue?.toLocaleString()}</div>
               </div>
            </div>
            <div className="flex items-center gap-2 text-emerald-500 font-bold text-xs">
@@ -118,7 +118,7 @@ export default function PnLStatementPage() {
               </div>
               <div>
                  <div className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Total Expenses</div>
-                 <div className="text-3xl font-black font-mono">${totalExpenses.toLocaleString()}</div>
+                 <div className="text-3xl font-black font-mono">${totalExpenses?.toLocaleString()}</div>
               </div>
            </div>
            <div className="flex items-center gap-2 text-rose-500 font-bold text-xs">
@@ -134,7 +134,7 @@ export default function PnLStatementPage() {
                   </div>
                   <div>
                     <div className="text-[10px] font-black uppercase text-slate-500 tracking-widest">Net Net Profit</div>
-                    <div className="text-3xl font-black font-mono text-emerald-600 dark:text-emerald-400">${netProfit.toLocaleString()}</div>
+                    <div className="text-3xl font-black font-mono text-emerald-600 dark:text-emerald-400">${netProfit?.toLocaleString()}</div>
                   </div>
               </div>
               <div className="flex items-center justify-between">
@@ -216,7 +216,7 @@ export default function PnLStatementPage() {
                        <div className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: item.color }} />
                        <span className="text-[10px] font-bold text-slate-500 uppercase tracking-tight">{item.name.split(' ')[0]}</span>
                     </div>
-                    <span className="text-xs font-black font-mono">${item.value.toLocaleString()}</span>
+                    <span className="text-xs font-black font-mono">${item.value?.toLocaleString()}</span>
                  </div>
                ))}
             </div>

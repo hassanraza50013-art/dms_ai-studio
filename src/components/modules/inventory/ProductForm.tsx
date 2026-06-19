@@ -10,21 +10,20 @@ const productSchema = z.object({
   name: z.string().min(2, 'Product name is required'),
   sku: z.string().min(3, 'SKU is required'),
   barcode: z.string().optional(),
-  category_id: z.string().min(1, 'Category is required'),
-  brand_id: z.string().optional(),
-  brand_model_id: z.string().optional(),
-  tax_id: z.string().optional(),
+  category_id: z.coerce.number().min(1, 'Category is required'),
+  brand_id: z.coerce.number().optional().nullable(),
+  brand_model_id: z.coerce.number().optional().nullable(),
+  tax_id: z.coerce.number().optional().nullable(),
+  unit_id: z.coerce.number().min(1, 'Base unit is required'),
+  valuation_method: z.enum(['FIFO', 'LIFO', 'AVCO']).default('FIFO'),
   variations: z.array(z.number()).optional().default([]),
   variants: z.array(z.any()).optional().default([]),
-  unit: z.string().min(1, 'Unit of measure is required'),
   purchase_price: z.number().min(0, 'Must be positive'),
   sale_price: z.number().min(0, 'Must be positive'),
   stock_quantity: z.number().min(0).default(0),
   min_stock_level: z.number().min(0).default(0),
   images: z.array(z.any()).optional().default([]),
-  coupon_targets: z.array(z.any()).optional().default([]),
-  promotion_targets: z.array(z.any()).optional().default([]),
-  description: z.string().max(500).optional(),
+  description: z.string().optional(),
   is_active: z.boolean().default(true),
 });
 
@@ -35,24 +34,27 @@ interface ProductFormProps {
   onClose: () => void;
   initialData?: any;
   onSubmit: (data: ProductFormValues) => void;
-  categories: { id: string; name: string }[];
+  categories: { id: string | number; name: string }[];
   brands?: { id: string | number; name: string }[];
   brandModels?: { id: string | number; name: string; brand_id?: number }[];
   taxes?: { id: string | number; name: string; rate?: number }[];
+  units?: { id: string | number; name: string; short_name: string }[];
   variations?: { id: number; name: string }[];
   isReadOnly?: boolean;
 }
 
-export function ProductForm({ isOpen, onClose, initialData, onSubmit, categories, brands = [], brandModels = [], taxes = [], variations = [], isReadOnly = false }: ProductFormProps) {
+export function ProductForm({ isOpen, onClose, initialData, onSubmit, categories, brands = [], brandModels = [], taxes = [], units = [], variations = [], isReadOnly = false }: ProductFormProps) {
   const { register, handleSubmit, reset, watch, setValue, formState: { errors, isSubmitting } } = useForm<ProductFormValues>({
     resolver: zodResolver(productSchema) as any,
     defaultValues: initialData || { 
       is_active: true,
-      unit: 'pcs',
+      unit_id: Number(units[0]?.id || 1),
+      valuation_method: 'FIFO',
       min_stock_level: 5,
       purchase_price: 0,
       sale_price: 0,
       variations: [],
+      variants: [],
       images: []
     }
   });
@@ -106,24 +108,26 @@ export function ProductForm({ isOpen, onClose, initialData, onSubmit, categories
       if (initialData) reset(initialData);
       else reset({ 
         is_active: true,
-        unit: 'pcs',
+        unit_id: Number(units[0]?.id || 1),
+        valuation_method: 'FIFO',
         stock_quantity: 0,
         min_stock_level: 5,
         purchase_price: 0,
         sale_price: 0,
         variations: [],
+        variants: [],
         images: []
       });
     }
-  }, [isOpen, initialData, reset]);
+  }, [isOpen, initialData, reset, units]);
 
   // Reset brand and model when category changes
   React.useEffect(() => {
     if (selectedCategoryId) {
       const currentBrandId = watch('brand_id');
       if (currentBrandId && brands.find(b => String(b.id) === String(currentBrandId) && String((b as any).category_id) !== String(selectedCategoryId))) {
-        setValue('brand_id', '');
-        setValue('brand_model_id', '');
+        setValue('brand_id', undefined);
+        setValue('brand_model_id', undefined);
       }
     }
   }, [selectedCategoryId]);
@@ -133,10 +137,10 @@ export function ProductForm({ isOpen, onClose, initialData, onSubmit, categories
     if (selectedBrandId) {
       const currentModelId = watch('brand_model_id');
       if (currentModelId && brandModels.find(m => String(m.id) === String(currentModelId) && String(m.brand_id) !== String(selectedBrandId))) {
-        setValue('brand_model_id', '');
+        setValue('brand_model_id', undefined);
       }
     } else {
-      setValue('brand_model_id', '');
+      setValue('brand_model_id', undefined);
     }
   }, [selectedBrandId]);
 
@@ -215,14 +219,12 @@ export function ProductForm({ isOpen, onClose, initialData, onSubmit, categories
                         {errors.category_id && <p className="text-[10px] text-danger font-bold mt-1">{errors.category_id.message}</p>}
                       </div>
                       <div className="space-y-1.5">
-                        <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Unit *</label>
-                        <select {...register('unit')} disabled={isReadOnly} className="w-full px-4 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl outline-none focus:ring-2 focus:ring-primary/20 text-sm disabled:opacity-60">
-                          <option value="pcs">Pieces (pcs)</option>
-                          <option value="kg">Kilogram (kg)</option>
-                          <option value="ltr">Liter (ltr)</option>
-                          <option value="box">Box</option>
-                          <option value="pkt">Packet</option>
+                        <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Base Unit *</label>
+                        <select {...register('unit_id')} disabled={isReadOnly} className="w-full px-4 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl outline-none focus:ring-2 focus:ring-primary/20 text-sm font-bold appearance-none disabled:opacity-60">
+                          <option value="">Select Unit</option>
+                          {units.map(u => <option key={u.id} value={u.id}>{u.name} ({u.short_name})</option>)}
                         </select>
+                        {errors.unit_id && <p className="text-[10px] text-danger font-bold mt-1">{errors.unit_id.message}</p>}
                       </div>
                     </div>
                   </div>
@@ -312,6 +314,15 @@ export function ProductForm({ isOpen, onClose, initialData, onSubmit, categories
                           <span className="absolute left-3 top-2 text-slate-400 text-sm font-bold">$</span>
                           <input type="number" step="0.01" {...register('purchase_price', { valueAsNumber: true })} disabled={isReadOnly} className="w-full pl-7 pr-4 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl outline-none focus:ring-2 focus:ring-primary/20 text-sm font-mono font-bold disabled:opacity-60" />
                         </div>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Valuation Method</label>
+                        <select {...register('valuation_method')} disabled={isReadOnly} className="w-full px-4 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl outline-none focus:ring-2 focus:ring-primary/20 text-sm font-bold appearance-none disabled:opacity-60">
+                          <option value="FIFO">First In, First Out (FIFO)</option>
+                          <option value="LIFO">Last In, First Out (LIFO)</option>
+                          <option value="AVCO">Average Cost (AVCO)</option>
+                        </select>
                       </div>
 
                       <div className="space-y-1.5">

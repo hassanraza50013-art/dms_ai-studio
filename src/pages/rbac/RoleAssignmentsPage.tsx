@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import api from '../../lib/axiosInstance';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { DataTable } from '../../components/tables/DataTable';
 import { RoleAssignmentForm } from '../../components/modules/rbac/RoleAssignmentForm';
@@ -40,10 +41,58 @@ const DUMMY_BRANCHES = [
 ];
 
 export default function RoleAssignmentsPage() {
-  const [assignments, setAssignments] = useState<RoleAssignment[]>(DUMMY_ASSIGNMENTS);
+  const [assignments, setAssignments] = useState<RoleAssignment[]>([]);
+  const [users, setUsers] = useState<any[]>([]);
+  const [roles, setRoles] = useState<any[]>([]);
+  const [branches, setBranches] = useState<any[]>([]);
+  const [organizations, setOrganizations] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [selectedAssignment, setSelectedAssignment] = useState<RoleAssignment | undefined>(undefined);
+
+  const fetchDependencies = async () => {
+    try {
+      const [uRes, rRes, bRes, oRes] = await Promise.all([
+        api.get('/users'),
+        api.get('/rbac/roles'),
+        api.get('/branches'),
+        api.get('/organizations')
+      ]);
+      setUsers(uRes.data.data || uRes.data);
+      setRoles(rRes.data.data || rRes.data);
+      setBranches(bRes.data.data || bRes.data);
+      setOrganizations(oRes.data.data || oRes.data);
+    } catch(e) {
+      console.error('Failed to fetch dependencies', e);
+    }
+  };
+
+  const fetchAssignments = async () => {
+    setIsLoading(true);
+    try {
+      const response = await api.get('/assignments');
+      const data = response.data.data || response.data;
+      const formatted = data.map((item: any) => ({
+        id: item.id,
+        user_name: item.user?.name || 'Unknown User',
+        role_name: item.role?.name || item.role || 'Unknown Role',
+        branch_name: item.assignable?.display || `${item.assignable?.type || item.assignable_type} ${item.assignable?.id || item.assignable_id}` || 'Unknown Context',
+        assigned_at: item.started_at ? item.started_at.split('T')[0] : 'N/A'
+      }));
+      setAssignments(formatted);
+    } catch (error) {
+      console.error('Failed to fetch assignments:', error);
+      toast.error('Failed to load assignments');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  React.useEffect(() => {
+    fetchDependencies();
+    fetchAssignments();
+  }, []);
 
   const handleCreate = () => {
     setSelectedAssignment(undefined);
@@ -60,37 +109,35 @@ export default function RoleAssignmentsPage() {
     setIsDeleteOpen(true);
   };
 
-  const confirmDelete = () => {
-    setAssignments(prev => prev.filter(a => a.id !== selectedAssignment?.id));
-    toast.success('Assignment revoked successfully');
-    setIsDeleteOpen(false);
+  const confirmDelete = async () => {
+    if (!selectedAssignment) return;
+    try {
+      await api.delete(`/assignments/${selectedAssignment.id}`);
+      toast.success('Assignment revoked successfully');
+      fetchAssignments();
+    } catch (error) {
+      console.error('Delete assignment failed:', error);
+      toast.error('Failed to revoke assignment');
+    } finally {
+      setIsDeleteOpen(false);
+    }
   };
 
-  const handleFormSubmit = (data: any) => {
-    const userName = DUMMY_USERS.find(u => u.id === data.user_id)?.name || 'Unknown User';
-    const roleName = DUMMY_ROLES.find(r => r.id === data.role_id)?.name || 'Unknown Role';
-    const branchName = DUMMY_BRANCHES.find(b => b.id === data.branch_id)?.name || 'General';
-
-    if (selectedAssignment) {
-      setAssignments(prev => prev.map(a => a.id === selectedAssignment.id ? { 
-        ...a, 
-        user_name: userName, 
-        role_name: roleName, 
-        branch_name: branchName 
-      } : a));
-      toast.success('Assignment updated');
-    } else {
-      const newAssignment = {
-        id: Math.max(0, ...assignments.map(a => a.id)) + 1,
-        user_name: userName,
-        role_name: roleName,
-        branch_name: branchName,
-        assigned_at: new Date().toISOString().split('T')[0]
-      };
-      setAssignments(prev => [newAssignment, ...prev]);
-      toast.success('Privilege assigned');
+  const handleFormSubmit = async (data: any) => {
+    try {
+      if (selectedAssignment) {
+        await api.put(`/assignments/${selectedAssignment.id}`, data);
+        toast.success('Assignment updated');
+      } else {
+        await api.post('/assignments', data);
+        toast.success('Privilege assigned');
+      }
+      fetchAssignments();
+      setIsFormOpen(false);
+    } catch (error) {
+       
+       toast.error('Failed to save assignment');
     }
-    setIsFormOpen(false);
   };
 
   const columns: ColumnDef<RoleAssignment>[] = [
@@ -100,7 +147,7 @@ export default function RoleAssignmentsPage() {
       cell: ({ row }) => (
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-slate-50 dark:bg-slate-900 flex items-center justify-center text-slate-500 border border-slate-200 dark:border-slate-800 font-bold uppercase tracking-widest text-xs">
-            {row.original.user_name.split(' ').map(n => n.charAt(0)).join('')}
+            {(row.original.user_name || '').split(' ').map((n: string) => n.charAt(0)).join('')}
           </div>
           <div>
             <div className="font-bold text-slate-900 dark:text-white leading-tight">{row.original.user_name}</div>
@@ -184,14 +231,16 @@ export default function RoleAssignmentsPage() {
         isOpen={isFormOpen}
         onClose={() => setIsFormOpen(false)}
         initialData={selectedAssignment ? {
-          user_id: DUMMY_USERS.find(u => u.name === selectedAssignment.user_name)?.id,
-          role_id: DUMMY_ROLES.find(r => r.name === selectedAssignment.role_name)?.id,
-          branch_id: DUMMY_BRANCHES.find(b => b.name === selectedAssignment.branch_name)?.id,
+          user_id: users.find(u => u.name === selectedAssignment.user_name)?.id?.toString(),
+          role_id: roles.find(r => r.name === selectedAssignment.role_name)?.id?.toString(),
+          assignable_type: 'branch', // Assuming backend originally served branches as context for dummy
+          assignable_id: branches.find(b => b.name === selectedAssignment.branch_name)?.id?.toString() || '',
         } : undefined}
         onSubmit={handleFormSubmit}
-        users={DUMMY_USERS}
-        roles={DUMMY_ROLES}
-        branches={DUMMY_BRANCHES}
+        users={users}
+        roles={roles}
+        branches={branches}
+        organizations={organizations}
       />
 
       <ConfirmModal 

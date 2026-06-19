@@ -8,8 +8,8 @@ import { motion, AnimatePresence } from 'motion/react';
 const categorySchema = z.object({
   name: z.string().min(1, 'Category name is required').max(255),
   slug: z.string().min(1, 'Slug is required').max(255).regex(/^[a-z0-9-]+$/, 'Slug must be lowercase alphanumeric with hyphens'),
+  description: z.string().optional().nullable(),
   parent_id: z.string().optional().nullable(),
-  description: z.string().max(1000).optional(),
   is_active: z.boolean().default(true),
 });
 
@@ -20,9 +20,10 @@ interface CategoryFormProps {
   onClose: () => void;
   initialData?: any;
   onSubmit: (data: CategoryFormValues) => void;
+  categories: any[];
 }
 
-export function CategoryForm({ isOpen, onClose, initialData, onSubmit }: CategoryFormProps) {
+export function CategoryForm({ isOpen, onClose, initialData, onSubmit, categories }: CategoryFormProps) {
   const { register, handleSubmit, watch, setValue, reset, formState: { errors, isSubmitting } } = useForm<CategoryFormValues>({
     resolver: zodResolver(categorySchema) as any,
     defaultValues: initialData || { is_active: true }
@@ -30,7 +31,7 @@ export function CategoryForm({ isOpen, onClose, initialData, onSubmit }: Categor
 
   React.useEffect(() => {
     if (isOpen) {
-      reset(initialData || { is_active: true, name: '', slug: '', parent_id: '', description: '' });
+      reset(initialData || { is_active: true, name: '', slug: '', parent_id: '' });
     }
   }, [isOpen, initialData, reset]);
 
@@ -100,25 +101,25 @@ export function CategoryForm({ isOpen, onClose, initialData, onSubmit }: Categor
               </div>
 
               <div className="space-y-1.5">
+                <label className="text-sm font-bold text-slate-700 dark:text-slate-300">Description</label>
+                <textarea 
+                  {...register('description')}
+                  placeholder="Category details..."
+                  className="w-full px-4 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-sm min-h-[60px]"
+                />
+              </div>
+
+              <div className="space-y-1.5">
                 <label className="text-sm font-bold text-slate-700 dark:text-slate-300">Parent Category</label>
                 <select 
                   {...register('parent_id')}
                   className="w-full px-4 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all appearance-none"
                 >
                   <option value="">No Parent (Root Category)</option>
-                  <option value="1">Electronics</option>
-                  <option value="2">Home Appliances</option>
+                  {categories.map((cat: any) => (
+                    <option key={cat.id} value={cat.id.toString()}>{cat.name}</option>
+                  ))}
                 </select>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-sm font-bold text-slate-700 dark:text-slate-300">Description</label>
-                <textarea 
-                  {...register('description')}
-                  rows={3}
-                  placeholder="Tell us about this category..."
-                  className="w-full px-4 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-none"
-                />
               </div>
 
               <div className="flex items-center gap-3 p-4 bg-slate-50 dark:bg-slate-800/30 rounded-2xl border border-slate-100 dark:border-slate-800">
